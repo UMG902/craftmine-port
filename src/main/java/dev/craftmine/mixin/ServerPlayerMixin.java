@@ -282,7 +282,7 @@ public abstract class ServerPlayerMixin implements CraftminePlayerDuck {
      *     deviation that preserves the fork's intent.
      */
     @Unique
-    private boolean craftmine$soulLinkDispatching;
+    private static final ThreadLocal<Boolean> CRAFTMINE_SOUL_LINK_DISPATCHING = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
     @Inject(method = "hurtServer(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;F)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;hurtServer(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;F)Z", shift = At.Shift.BEFORE))
     private void craftmine$thornsAndSoulLink(ServerLevel serverLevel, net.minecraft.world.damagesource.DamageSource damageSource, float f, CallbackInfoReturnable<Boolean> cir) {
@@ -296,9 +296,9 @@ public abstract class ServerPlayerMixin implements CraftminePlayerDuck {
                 6.0F, false, net.minecraft.world.level.Level.ExplosionInteraction.MOB);
         }
 
-        if (!this.craftmine$soulLinkDispatching
+        if (!Boolean.TRUE.equals(CRAFTMINE_SOUL_LINK_DISPATCHING.get())
             && dev.craftmine.server.CraftmineGameplayEffects.isActive(serverLevel, dev.craftmine.mines.WorldEffects.SOUL_LINK)) {
-            this.craftmine$soulLinkDispatching = true;
+            CRAFTMINE_SOUL_LINK_DISPATCHING.set(Boolean.TRUE);
             try {
                 for (ServerPlayer other : serverLevel.players()) {
                     if (other != self) {
@@ -306,7 +306,22 @@ public abstract class ServerPlayerMixin implements CraftminePlayerDuck {
                     }
                 }
             } finally {
-                this.craftmine$soulLinkDispatching = false;
+                CRAFTMINE_SOUL_LINK_DISPATCHING.set(Boolean.FALSE);
+            }
+        }
+    }
+
+    @Inject(method = "restoreFrom(Lnet/minecraft/server/level/ServerPlayer;Z)V", at = @At("TAIL"))
+    private void craftmine$restoreFrom(ServerPlayer oldPlayer, boolean keepEverything, CallbackInfo ci) {
+        ServerPlayerMixin oldMixin = (ServerPlayerMixin) (Object) oldPlayer;
+        this.craftmine$hubInventory = oldMixin.craftmine$hubInventory;
+        this.craftmine$revisiting = oldMixin.craftmine$revisiting;
+        this.craftmine$pendingHubRewards = new ArrayList<>(oldMixin.craftmine$pendingHubRewards);
+        if (oldMixin.craftmine$playerUnlocks != null) {
+            this.craftmine$playerUnlocks = oldMixin.craftmine$playerUnlocks;
+            this.craftmine$playerUnlocks.setPlayer((ServerPlayer) (Object) this);
+            if (!keepEverything) {
+                this.craftmine$playerUnlocks.reactivateAllUnlocks();
             }
         }
     }

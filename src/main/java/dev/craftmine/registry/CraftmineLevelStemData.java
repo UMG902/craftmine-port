@@ -45,6 +45,10 @@ public final class CraftmineLevelStemData {
         return DATA.getOrDefault(stemKey, Entry.DEFAULT);
     }
 
+    public static void clear() {
+        DATA.clear();
+    }
+
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
 
     /**

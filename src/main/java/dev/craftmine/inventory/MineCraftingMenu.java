@@ -482,7 +482,7 @@ extends AbstractContainerMenu implements dev.craftmine.duck.CraftmineMenuDuck {
                 return ItemStack.EMPTY;
             }
         }
-        return itemStack;
+        return ItemStack.EMPTY;
     }
 
     @Override

@@ -8836,6 +8836,7 @@
   "tutorial.punch_tree.title": "Destroy the tree",
   "tutorial.socialInteractions.description": "Press %s to open",
   "tutorial.socialInteractions.title": "Social Interactions",
+  "unlocks.player.hidden": "Hidden",
   "unlocks.player.unlocked": "🔓 %s unlocked %s",
   "unlocks.screen.active": "Active | Unlocked",
   "unlocks.screen.hint": "Hint: %s",
@@ -9563,5 +9564,15 @@
   "craftmine.disabled.title": "Craftmine is disabled - the 25w14craftmine snapshot is required",
   "craftmine.disabled.body": "The 25w14craftmine snapshot is absolutely required to run this mod. It is not optional: all of the mod's content - blocks, items, world generation, art, sounds and texts - loads from your own snapshot jar at runtime. Without it there is nothing to run on, the mod stays off, and you cannot continue.",
   "craftmine.disabled.fix": "Install the 25w14craftmine snapshot once in your launcher (any instance of it creates versions/25w14craftmine), then restart the game. The game cannot be played without it.",
-  "craftmine.disabled.quit": "Quit Game"
+  "craftmine.disabled.quit": "Quit Game",
+  "craftmine.config.title": "Craftmine config",
+  "craftmine.config.toggle": "%s: %s",
+  "craftmine.config.option.unoriginal_features": "Unoriginal features (master switch)",
+  "craftmine.config.option.unoriginal_relock_tree": "Relock unlocks",
+  "craftmine.config.option.unoriginal_reroll_tree": "Reroll in the minecrafter",
+  "craftmine.config.option.unoriginal_extra_unlocks": "Extra unlocks",
+  "craftmine.config.option.unoriginal_guardian_boss": "Elder Guardian boss mine",
+  "craftmine.config.option.unoriginal_breeze_boss": "Breeze boss mine",
+  "craftmine.config.note.restart": "Changes are saved at once and take effect after a restart.",
+  "craftmine.config.note.master": "The master switch must be on for any of the others to have an effect."
 }

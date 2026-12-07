@@ -37,6 +37,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.ai.goal.GoalSelector;
 import net.minecraft.world.entity.ai.goal.target.ResetUniversalAngerTargetGoal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.bee.Bee;
@@ -87,6 +89,33 @@ public final class CraftmineMobGameplayMixins {
                 }
             }
         }
+    }
+
+    /**
+     * The snapshot's Bees effect made bees actively seek players, not merely
+     * report that a player was an acceptable anger target. 26.3's Bee target
+     * selector only reacts to being hurt, so the two NeutralMob anger overrides
+     * above are insufficient on their own. Add the missing nearest-player goal,
+     * gated to the lifetime of the Bees world effect.
+     */
+    @Mixin(Bee.class)
+    public abstract static class BeeTargetGoalMixin {
+        @Inject(method = "registerGoals", at = @At("TAIL"))
+        private void craftmine$seekPlayersDuringBeesEffect(CallbackInfo ci) {
+            Bee bee = (Bee) (Object) this;
+            ((MobTargetSelectorAccessor) bee).craftmine$targetSelector().addGoal(
+                2,
+                new NearestAttackableTargetGoal<>(bee, Player.class, 10, true, false, (player, serverLevel) ->
+                    dev.craftmine.server.CraftmineGameplayEffects.isActive(serverLevel, WorldEffects.BEES)
+                        && bee.isAngryAt(player, serverLevel))
+            );
+        }
+    }
+
+    @Mixin(Mob.class)
+    public interface MobTargetSelectorAccessor {
+        @org.spongepowered.asm.mixin.gen.Accessor("targetSelector")
+        GoalSelector craftmine$targetSelector();
     }
 
     @Mixin(NeutralMob.class)

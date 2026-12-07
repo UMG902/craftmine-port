@@ -87,6 +87,15 @@ public abstract class MinecraftServerMixin {
         );
     }
 
+    @Inject(method = "stopServer", at = @At("TAIL"))
+    private void craftmine$clearStaticStateOnStop(CallbackInfo ci) {
+        dev.craftmine.server.CraftmineServerHooks.setTheGame(null);
+        dev.craftmine.server.CraftmineServerHooks.theGameButSuperSpecialOneForLoading = null;
+        dev.craftmine.registry.CraftmineLevelStemData.clear();
+        dev.craftmine.server.CraftmineLevelRegistration.clear();
+        dev.craftmine.server.CraftmineClientResync.reset();
+    }
+
 
 
 }

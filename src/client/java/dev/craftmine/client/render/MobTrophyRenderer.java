@@ -1,6 +1,7 @@
 package dev.craftmine.client.render;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.gui.Font;
@@ -108,6 +109,15 @@ public class MobTrophyRenderer implements BlockEntityRenderer<MobTrophyBlockEnti
      * real entity extraction (so AI-driven pose data is present); falls back
      * to a bare state when there is no level yet (UI previews).
      */
+    /**
+     * Ids for the throwaway preview entities. Entity.getId() throws while the id
+     * is 0 (the unassigned value), and an entity created with
+     * EntityType.create is never added to a level, so it never gets one. The
+     * ids are negative so they cannot collide with the level's entity ids; the
+     * entity is never in a level, so nothing else looks them up.
+     */
+    private static final AtomicInteger TROPHY_PREVIEW_IDS = new AtomicInteger();
+
     public static @Nullable EntityRenderState extractEntityRenderState(EntityRenderDispatcher dispatcher, MobTrophyInfo info,
                                                                       @Nullable Level level, float partialTick) {
         EntityType<?> entityType = info.type().value();
@@ -120,6 +130,7 @@ public class MobTrophyRenderer implements BlockEntityRenderer<MobTrophyBlockEnti
         if (level != null) {
             Entity entity = entityType.create(level, EntitySpawnReason.LOAD);
             if (entity != null) {
+                entity.setId(-1 - TROPHY_PREVIEW_IDS.getAndIncrement());
                 return dispatcher.extractEntity(entity, partialTick);
             }
         }

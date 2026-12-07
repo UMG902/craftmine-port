@@ -16,6 +16,9 @@
     ],
     "client": [
       "dev.craftmine.client.CraftmineClient"
+    ],
+    "modmenu": [
+      "dev.craftmine.client.CraftmineModMenuApi"
     ]
   },
   "mixins": [

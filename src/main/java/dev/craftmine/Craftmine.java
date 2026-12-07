@@ -14,6 +14,8 @@ public class Craftmine implements ModInitializer {
         @Override
         public void onInitialize() {
                 LOGGER.info("Craftmine initializing...");
+                // Load the config now (creates config/craftmine.properties on first launch).
+                dev.craftmine.CraftmineConfig.init();
                 // All registry bootstrap happens in CraftmineBootstrap.bootstrapAll(),
                 // invoked from BuiltInRegistriesMixin during the vanilla bootstrap
                 // window — the entrypoint runs after the registries are frozen.

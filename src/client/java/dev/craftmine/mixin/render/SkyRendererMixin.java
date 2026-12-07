@@ -36,6 +36,7 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SkyRenderer;
 import net.minecraft.client.renderer.state.level.SkyRenderState;
@@ -95,8 +96,14 @@ public abstract class SkyRendererMixin {
         craftmine$PANORAMA_BASE.withSuffix("_5.png")
     );
 
+    /**
+     * Created lazily in craftmine$cubeBuffer. A field initializer here would
+     * only run in this mixin's own constructor, which Mixin never invokes on the
+     * SkyRenderer instance, so the map stayed null and the first cube-sky frame
+     * threw an NPE.
+     */
     @Unique
-    private final Map<Long, GpuBuffer> craftmine$cubeSkyCache = new HashMap<>();
+    private Map<Long, GpuBuffer> craftmine$cubeSkyCache;
 
     @Unique
     private GpuBuffer craftmine$panoramaBuffer;
@@ -122,10 +129,12 @@ public abstract class SkyRendererMixin {
 
     @Inject(method = "close", at = @At("TAIL"))
     private void craftmine$close(CallbackInfo ci) {
-        for (GpuBuffer buffer : this.craftmine$cubeSkyCache.values()) {
-            buffer.close();
+        if (this.craftmine$cubeSkyCache != null) {
+            for (GpuBuffer buffer : this.craftmine$cubeSkyCache.values()) {
+                buffer.close();
+            }
+            this.craftmine$cubeSkyCache.clear();
         }
-        this.craftmine$cubeSkyCache.clear();
         if (this.craftmine$panoramaBuffer != null) {
             this.craftmine$panoramaBuffer.close();
             this.craftmine$panoramaBuffer = null;
@@ -186,7 +195,7 @@ public abstract class SkyRendererMixin {
             try {
                 RenderSystem.AutoStorageIndexBuffer indexBuffer = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
                 GpuBuffer indices = indexBuffer.getBuffer(36);
-                GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrixCopy(), new Vector4f(1.0f, 1.0f, 1.0f, 1.0f));
+                GpuBufferSlice transform = craftmine$skyTransform(BLACK_SKY_HALF_EXTENT * SQRT3);
                 renderPass.pushDebugGroup(() -> "Craftmine black sky");
                 renderPass.setPipeline(compiledBlack);
                 RenderSystem.bindDefaultUniforms(renderPass);
@@ -293,12 +302,67 @@ public abstract class SkyRendererMixin {
         }
     }
 
+    /** sqrt(3): the farthest point of a cube of half-extent h is h * sqrt(3) from its center. */
+    @Unique
+    private static final float SQRT3 = (float) Math.sqrt(3.0);
+
+    /** Half-extent of the nothing sky box (craftmine$init builds it at this size). */
+    @Unique
+    private static final float BLACK_SKY_HALF_EXTENT = 90.0f;
+
+    /**
+     * Farthest point of the Dev Mode walls from the eye: the walls span
+     * x/z = +/-100 and y = +/-400, so the corner (100, 400, 100) is
+     * sqrt(100^2 + 400^2 + 100^2) away.
+     */
+    @Unique
+    private static final float CODE_WALL_REACH = (float) Math.sqrt(100.0 * 100.0 + 400.0 * 400.0 + 100.0 * 100.0);
+
+    /**
+     * The level projection's far plane is Camera.depthFar, which is
+     * max(renderDistanceBlocks * 4, cloudRange * 16) - the same formula
+     * Camera.update uses. Sky geometry farther than that from the eye is
+     * clipped, and the clear color shows through as black wedges in the view
+     * corners. The cube skies are sized in blocks (400 for the stock skies),
+     * so with a small Clouds Distance their corners fall past the far plane
+     * (at Clouds Distance 2 the wedges start below 11 chunks; at 128 the far
+     * plane is 2048 and they never appear).
+     *
+     * A sky box has no parallax, so scaling its model-view about the eye
+     * changes nothing on screen except whether it survives the far plane.
+     * This returns the largest scale that keeps a sky point at distance
+     * {@code maxEyeDistance} inside depthFar (with a 10% margin), capped at 1
+     * so default settings are untouched.
+     */
+    @Unique
+    private static float craftmine$skyFitScale(float maxEyeDistance) {
+        Options options = Minecraft.getInstance().options;
+        float renderDistanceBlocks = options.getEffectiveRenderDistance() * 16.0f;
+        float depthFar = Math.max(renderDistanceBlocks * 4.0f, options.cloudRange().get() * 16.0f);
+        return Math.min(1.0f, depthFar * 0.9f / maxEyeDistance);
+    }
+
+    /**
+     * Writes the sky's dynamic transform with the model-view shrunk by
+     * {@link #craftmine$skyFitScale} about the eye. The stack is restored
+     * before returning; the transform is a copy, so the scale stays local.
+     */
+    @Unique
+    private static GpuBufferSlice craftmine$skyTransform(float maxEyeDistance) {
+        Matrix4fStack modelViewStack = RenderSystem.getModelViewStack();
+        modelViewStack.pushMatrix();
+        modelViewStack.scale(craftmine$skyFitScale(maxEyeDistance));
+        GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrixCopy(), new Vector4f(1.0f, 1.0f, 1.0f, 1.0f));
+        modelViewStack.popMatrix();
+        return transform;
+    }
+
     @Unique
     private void craftmine$renderCubeSky(RenderPass renderPass, DimensionSpecialEffects.CubeSky cubeSky, AbstractTexture texture, com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline compiled) {
         GpuBuffer vertexBuffer = craftmine$cubeBuffer(cubeSky.repeats(), cubeSky.size());
         RenderSystem.AutoStorageIndexBuffer indexBuffer = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
         GpuBuffer indices = indexBuffer.getBuffer(36);
-        GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrixCopy(), new Vector4f(1.0f, 1.0f, 1.0f, 1.0f));
+        GpuBufferSlice transform = craftmine$skyTransform(cubeSky.size() * SQRT3);
         renderPass.pushDebugGroup(() -> "Craftmine cube sky");
         renderPass.setPipeline(compiled);
         RenderSystem.bindDefaultUniforms(renderPass);
@@ -314,7 +378,7 @@ public abstract class SkyRendererMixin {
     private void craftmine$renderCodeSky(RenderPass renderPass, AbstractTexture codeTexture, com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline compiled) {
         RenderSystem.AutoStorageIndexBuffer indexBuffer = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
         GpuBuffer indices = indexBuffer.getBuffer(24);
-        GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrixCopy(), new Vector4f(1.0f, 1.0f, 1.0f, 1.0f));
+        GpuBufferSlice transform = craftmine$skyTransform(CODE_WALL_REACH);
         renderPass.pushDebugGroup(() -> "Craftmine code sky");
         renderPass.setPipeline(compiled);
         RenderSystem.bindDefaultUniforms(renderPass);
@@ -362,6 +426,9 @@ public abstract class SkyRendererMixin {
     @Unique
     private GpuBuffer craftmine$cubeBuffer(int repeats, float size) {
         long key = ((long) repeats << 32) | (Float.floatToRawIntBits(size) & 0xFFFFFFFFL);
+        if (this.craftmine$cubeSkyCache == null) {
+            this.craftmine$cubeSkyCache = new HashMap<>();
+        }
         return this.craftmine$cubeSkyCache.computeIfAbsent(key,
             ignored -> craftmine$buildCube(DefaultVertexFormat.POSITION_TEX_COLOR, size, repeats, 0xFFFFFFFF));
     }

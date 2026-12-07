@@ -50,6 +50,10 @@ import net.minecraft.world.level.Level;
 public final class CraftmineLevelRegistration {
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
 
+    public static void clear() {
+        PENDING.clear();
+    }
+
     private record QueuedLevel(ResourceKey<Level> key, ServerLevel level) {
     }
 

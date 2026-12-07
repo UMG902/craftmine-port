@@ -92,6 +92,9 @@ public abstract class LevelMixin implements dev.craftmine.duck.CraftmineLevelDuc
     @com.llamalad7.mixinextras.injector.ModifyReturnValue(method = "getRainLevel(F)F", at = @org.spongepowered.asm.mixin.injection.At("RETURN"))
     private float craftmine$eternalRain(float original) {
         Level self = (Level) (Object) this;
+        if (craftmine$isHub(self)) {
+            return 0.0F;
+        }
         if (dev.craftmine.server.CraftmineGameplayEffects.isActive(self, dev.craftmine.mines.WorldEffects.ETERNAL_RAIN)
             || dev.craftmine.server.CraftmineGameplayEffects.isActive(self, dev.craftmine.mines.WorldEffects.ETERNAL_LIGHTNING)) {
             return 1.0F;
@@ -102,9 +105,26 @@ public abstract class LevelMixin implements dev.craftmine.duck.CraftmineLevelDuc
     @com.llamalad7.mixinextras.injector.ModifyReturnValue(method = "getThunderLevel(F)F", at = @org.spongepowered.asm.mixin.injection.At("RETURN"))
     private float craftmine$eternalLightning(float original) {
         Level self = (Level) (Object) this;
+        if (craftmine$isHub(self)) {
+            return 0.0F;
+        }
         if (dev.craftmine.server.CraftmineGameplayEffects.isActive(self, dev.craftmine.mines.WorldEffects.ETERNAL_LIGHTNING)) {
             return 1.0F;
         }
         return original;
+    }
+
+    /*
+     * The hub is the overworld level (minecraft:overworld). Mines are separate
+     * levels (minecraft:levelN) that share the overworld dimension type, so
+     * they are not affected. The vanilla weather cycle still rolls storms in
+     * the hub, and the biome there has has_precipitation false, but the level
+     * rain/thunder levels still drive the sky darkening and the weather
+     * sounds. Pinning both to 0 keeps the hub clear; isRaining and
+     * isThundering read these two queries, so they follow.
+     */
+    @org.spongepowered.asm.mixin.Unique
+    private static boolean craftmine$isHub(Level level) {
+        return Level.OVERWORLD.equals(level.dimension());
     }
 }

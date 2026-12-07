@@ -137,7 +137,10 @@ public final class CraftmineSnapshotLocator {
             return List.of();
         }
         Path parent = gameDir.getParent();
-        Path grandParent = parent == null ? null : parent.getParent();
+        if (parent == null) {
+            return List.of(gameDir);
+        }
+        Path grandParent = parent.getParent();
         if (grandParent == null) {
             return List.of(gameDir, parent);
         }

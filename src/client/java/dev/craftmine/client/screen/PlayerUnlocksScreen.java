@@ -17,6 +17,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import dev.craftmine.duck.CraftmineOptionsDuck;
 import dev.craftmine.unlock.ClientPlayerUnlocks;
 import dev.craftmine.unlock.PlayerUnlock;
 import org.jetbrains.annotations.Nullable;
@@ -29,7 +30,6 @@ import org.jetbrains.annotations.Nullable;
  */
 public class PlayerUnlocksScreen extends Screen implements ClientPlayerUnlocks.Listener {
 
-    private static final KeyMapping UNLOCKS_KEY = new KeyMapping("key.unlocks", 85, KeyMapping.Category.MISC);
     private static final Identifier WINDOW_LOCATION = Identifier.withDefaultNamespace("widget/window");
     private static final int WINDOW_TITLE_X = 8;
     private static final int WINDOW_TITLE_Y = 6;
@@ -172,7 +172,10 @@ public class PlayerUnlocksScreen extends Screen implements ClientPlayerUnlocks.L
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (UNLOCKS_KEY.matches(event)) {
+        // The one real key.unlocks mapping (OptionsMixin). A second KeyMapping
+        // constructed under the same name replaces the first in KeyMapping.ALL,
+        // which is what made the level-up toast show "*" and U stop working.
+        if (((CraftmineOptionsDuck) this.minecraft.options).craftmine$keyUnlocks().matches(event)) {
             this.minecraft.setScreenAndShow(null);
             this.minecraft.mouseHandler.grabMouse();
             return true;
