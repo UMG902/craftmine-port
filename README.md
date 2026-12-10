@@ -1,6 +1,6 @@
-# Craftmine (26.3 port)
+# Craftmine (26.4 port)
 
-A Fabric mod that ports Minecraft's April Fools snapshot **25w14craftmine ("Craftmine")** to **26.3**.
+A Fabric mod that ports Minecraft's April Fools snapshot **25w14craftmine ("Craftmine")** to **26.4**.
 
 Craft your own mines from ingredients in the Mine Crafter, mix ~110 world effects (eternal night, soul link, water world, explosive traps...), fight special-mine bosses, adopt pets and grind unlocks in the hub — rebuilt faithfully on the modern version.
 
@@ -38,7 +38,7 @@ Requirements: **JDK 25**. Then:
 ./gradlew build
 ```
 
-The jar lands in `build/libs/`. In-game you need Fabric Loader 0.19.5+ for 26.3 and Fabric API 0.163.0+26.3. Any launcher that can run Fabric 26.3 works (tested with SKLauncher).
+The jar lands in `build/libs/`. In-game you need Fabric Loader 0.20.1+ for 26.3 and Fabric API 0.163.0+26.4. Any launcher that can run Fabric 26.4 works (tested).
 
 ## License
 
