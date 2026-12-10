@@ -1,9 +1,10 @@
 package dev.craftmine.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import dev.craftmine.mixin.MinecraftServerAccessor;
 import dev.craftmine.registry.CraftmineContent;
 import dev.craftmine.registry.CraftmineDataComponents;
@@ -16,7 +17,7 @@ import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.commands.arguments.coordinates.LocalCoordinates;
 import net.minecraft.core.BlockPos;
@@ -26,7 +27,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.Permissions;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.util.FileUtil;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
@@ -67,7 +68,7 @@ import net.minecraft.world.level.storage.LevelResource;
 public class RoomCommand {
 
         /** Where {@code /room start} builds, relative to the executing player. */
-        public static final LocalCoordinates LAZY_DEV_TARGET = new LocalCoordinates(0.0, 0.0, 6.0);
+        public static final LocalCoordinates LAZY_DEV_TARGET = new LocalCoordinates.XYZ(0.0, 0.0, 6.0);
 
         private static final SuggestionProvider<CommandSourceStack> SUGGEST_PACK_TEMPLATES = templateSuggestions();
         private static final SuggestionProvider<CommandSourceStack> SUGGEST_WORLD_TEMPLATES = templateSuggestions();
@@ -77,29 +78,31 @@ public class RoomCommand {
 
         /** Suggests every loaded template under {@code hub/room/}. */
         private static SuggestionProvider<CommandSourceStack> templateSuggestions() {
-                return (context, builder) -> {
-                        StructureTemplateManager templates = context.getSource().getLevel().getStructureTemplateManager();
-                        return SharedSuggestionProvider.suggestResource(
+                // 26.4: command-tree validation requires CustomSuggestion providers;
+                // server-side registry suggestions go through SuggestionProviders.serverOnly.
+                return SuggestionProviders.serverOnly((server, context, builder) -> {
+                        StructureTemplateManager templates = server.getStructureTemplateManager();
+                        return SuggestionContext.suggestResource(
                                 templates.listTemplates()
                                         .filter(id -> id.getPath().startsWith("hub/room/"))
                                         .map(RoomerinoComponentino::structureToId),
                                 builder);
-                };
+                });
         }
 
         public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
                 dispatcher.register(Commands.literal("room")
-                        .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+                        .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                         .then(Commands.literal("start")
                                 .then(Commands.argument("structure", IdentifierArgument.id())
-                                        .then(Commands.argument("xSize", IntegerArgumentType.integer(1))
-                                                .then(Commands.argument("zSize", IntegerArgumentType.integer(1))
-                                                        .then(Commands.argument("ySize", IntegerArgumentType.integer(1))
+                                        .then(Commands.argument("xSize", IntegerArgument.integer(1))
+                                                .then(Commands.argument("zSize", IntegerArgument.integer(1))
+                                                        .then(Commands.argument("ySize", IntegerArgument.integer(1))
                                                                 .executes(context -> createTemplate(context.getSource(),
                                                                         IdentifierArgument.getId(context, "structure"),
-                                                                        IntegerArgumentType.getInteger(context, "xSize"),
-                                                                        IntegerArgumentType.getInteger(context, "zSize"),
-                                                                        IntegerArgumentType.getInteger(context, "ySize"))))))))
+                                                                        IntegerArgument.getInteger(context, "xSize"),
+                                                                        IntegerArgument.getInteger(context, "zSize"),
+                                                                        IntegerArgument.getInteger(context, "ySize"))))))))
                         .then(Commands.literal("save")
                                 .then(Commands.argument("structure", IdentifierArgument.id())
                                         .suggests(SUGGEST_WORLD_TEMPLATES)

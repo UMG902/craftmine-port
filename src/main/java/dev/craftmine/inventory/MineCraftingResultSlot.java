@@ -19,7 +19,7 @@ public class MineCraftingResultSlot extends Slot implements CraftmineSlotDuck {
     private final MineCraftingMenu menu;
 
     public MineCraftingResultSlot(Container container, int index, int x, int y, MineCraftingMenu menu) {
-        super(container, index, x, y);
+        super(container, index, x, y, Slot.Section.RESULT);
         this.menu = menu;
     }
 

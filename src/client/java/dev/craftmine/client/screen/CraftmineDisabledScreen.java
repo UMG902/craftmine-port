@@ -38,8 +38,11 @@ public class CraftmineDisabledScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
+        super.extractRenderState(graphics);
         // Colors are ARGB with EXPLICIT opaque alpha: the 26.3 text pipeline no
         // longer re-sets a zero alpha byte (pre-26.3 Font.adjustColor did), so
         // 0xFFFFFF-style colors render fully transparent.

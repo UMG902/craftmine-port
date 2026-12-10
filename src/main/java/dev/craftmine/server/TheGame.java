@@ -229,7 +229,7 @@ implements AutoCloseable {
         long obfuscatedSeed = BiomeManager.obfuscateSeed(seed);
         boolean debug = this.worldData.isDebugWorld();
         DerivedLevelData derivedLevelData = new DerivedLevelData(this.worldData, serverLevelData);
-        ServerLevel serverLevel = new ServerLevel(this.server, this.server.executor, this.storageSource, derivedLevelData, levelKey, levelStem, debug, obfuscatedSeed, List.of(), false);
+        ServerLevel serverLevel = new ServerLevel(this.server, this.server.executor, this.storageSource, derivedLevelData, levelKey, levelStem, List.of(), false);
         this.levels.put(levelKey, serverLevel);
         // ALSO register in the VANILLA server's level map: the server tick loop
         // (tickChildren -> getAllLevels), chunk-send phase and save-on-stop all
@@ -394,7 +394,7 @@ implements AutoCloseable {
         long l2 = BiomeManager.obfuscateSeed(l);
         ImmutableList<CustomSpawner> immutableList = ImmutableList.of(new PhantomSpawner(), new CatSpawner(), new VillageSiege(), new WanderingTraderSpawner(this.server.getDataStorage()));
         LevelStem levelStem = registryLookup.getValue(LevelStem.OVERWORLD);
-        ServerLevel serverLevel = new ServerLevel(this.server, this.server.executor, this.storageSource, serverLevelData, Level.OVERWORLD, levelStem, bl, l2, (List<CustomSpawner>)immutableList, true);
+        ServerLevel serverLevel = new ServerLevel(this.server, this.server.executor, this.storageSource, serverLevelData, Level.OVERWORLD, levelStem, (List<CustomSpawner>)immutableList, true);
         this.levels.put(Level.OVERWORLD, serverLevel);
         SavedDataStorage savedDataStorage = serverLevel.getDataStorage();
         this.commandStorage = new CommandStorage(savedDataStorage);
@@ -425,7 +425,7 @@ implements AutoCloseable {
             if (resourceKey == LevelStem.OVERWORLD) continue;
             ResourceKey<Level> resourceKey2 = ResourceKey.create(Registries.DIMENSION, resourceKey.identifier());
             DerivedLevelData derivedLevelData = new DerivedLevelData(this.worldData, serverLevelData);
-            ServerLevel serverLevel2 = new ServerLevel(this.server, this.server.executor, this.storageSource, derivedLevelData, resourceKey2, entry.getValue(), bl, l2, List.of(), false);
+            ServerLevel serverLevel2 = new ServerLevel(this.server, this.server.executor, this.storageSource, derivedLevelData, resourceKey2, entry.getValue(), List.of(), false);
             this.levels.put(resourceKey2, serverLevel2);
         }
     }

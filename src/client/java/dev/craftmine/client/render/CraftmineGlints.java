@@ -1,9 +1,11 @@
 package dev.craftmine.client.render;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.renderer.RenderPipelines;
+import dev.craftmine.mixin.CraftmineRenderTypeInvoker;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.variant.ItemRenderPipelineVariant;
 import net.minecraft.client.renderer.Sheets;
 import dev.craftmine.mixin.CraftmineRenderTypeInvoker;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
@@ -57,22 +59,22 @@ public final class CraftmineGlints {
     }
 
     private static RenderType cutoutGlint(Identifier sampler0, Identifier glintTexture, String name) {
-        RenderSetup renderSetup = RenderSetup.builder(RenderPipelines.ITEM_CUTOUT_GLINT).withTexture("Sampler0", sampler0).withTexture("GlintSampler", glintTexture).setTextureTransform(TextureTransform.GLINT_TEXTURING).useLightmap().useOverlay().affectsCrumbling().setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE).createRenderSetup();
+        RenderSetup renderSetup = RenderSetup.builder(oitStage -> RenderPipelines.item(new RenderPipelines.ItemParameters(ItemRenderPipelineVariant.CUTOUT_GLINT, oitStage))).withTexture("Sampler0", sampler0).withTexture("GlintSampler", glintTexture).setTextureTransform(TextureTransform.GLINT_TEXTURING).useLightmap().useOverlay().affectsCrumbling().setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE).createRenderSetup();
         return CraftmineRenderTypeInvoker.craftmine$create(name, renderSetup);
     }
 
     private static RenderType translucentGlint(Identifier sampler0, Identifier glintTexture, String name) {
-        RenderSetup renderSetup = RenderSetup.builder(RenderPipelines.ITEM_TRANSLUCENT_GLINT).setOitPipelines(RenderPipelines.OIT_ITEM_GLINT).withTexture("Sampler0", sampler0).withTexture("GlintSampler", glintTexture).setTextureTransform(TextureTransform.GLINT_TEXTURING).useLightmap().useOverlay().affectsCrumbling().sortOnUpload().setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE).createRenderSetup();
+        RenderSetup renderSetup = RenderSetup.builder(oitStage -> RenderPipelines.item(new RenderPipelines.ItemParameters(ItemRenderPipelineVariant.TRANSLUCENT_GLINT, oitStage))).withTexture("Sampler0", sampler0).withTexture("GlintSampler", glintTexture).setTextureTransform(TextureTransform.GLINT_TEXTURING).useLightmap().useOverlay().affectsCrumbling().sortOnUpload().setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE).createRenderSetup();
         return CraftmineRenderTypeInvoker.craftmine$create(name, renderSetup);
     }
 
     private static RenderType cutoutGlintSpecial(Identifier sampler0, Identifier glintTexture, String name) {
-        RenderSetup renderSetup = RenderSetup.builder(RenderPipelines.ITEM_CUTOUT_GLINT_SPECIAL).withTexture("Sampler0", sampler0).withTexture("GlintSampler", glintTexture).setTextureTransform(TextureTransform.GLINT_TEXTURING).useLightmap().useOverlay().affectsCrumbling().setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE).createRenderSetup();
+        RenderSetup renderSetup = RenderSetup.builder(oitStage -> RenderPipelines.item(new RenderPipelines.ItemParameters(ItemRenderPipelineVariant.CUTOUT_GLINT_SPECIAL, oitStage))).withTexture("Sampler0", sampler0).withTexture("GlintSampler", glintTexture).setTextureTransform(TextureTransform.GLINT_TEXTURING).useLightmap().useOverlay().affectsCrumbling().setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE).createRenderSetup();
         return CraftmineRenderTypeInvoker.craftmine$create(name, renderSetup);
     }
 
     private static RenderType translucentGlintSpecial(Identifier sampler0, Identifier glintTexture, String name) {
-        RenderSetup renderSetup = RenderSetup.builder(RenderPipelines.ITEM_TRANSLUCENT_GLINT_SPECIAL).setOitPipelines(RenderPipelines.OIT_ITEM_GLINT_SPECIAL).withTexture("Sampler0", sampler0).withTexture("GlintSampler", glintTexture).setTextureTransform(TextureTransform.GLINT_TEXTURING).useLightmap().useOverlay().affectsCrumbling().sortOnUpload().setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE).createRenderSetup();
+        RenderSetup renderSetup = RenderSetup.builder(oitStage -> RenderPipelines.item(new RenderPipelines.ItemParameters(ItemRenderPipelineVariant.TRANSLUCENT_GLINT_SPECIAL, oitStage))).withTexture("Sampler0", sampler0).withTexture("GlintSampler", glintTexture).setTextureTransform(TextureTransform.GLINT_TEXTURING).useLightmap().useOverlay().affectsCrumbling().sortOnUpload().setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE).createRenderSetup();
         return CraftmineRenderTypeInvoker.craftmine$create(name, renderSetup);
     }
 

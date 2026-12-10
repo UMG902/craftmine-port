@@ -587,8 +587,8 @@ public abstract class ServerLevelMixin implements CraftmineLevelDuck {
         ChunkGenerator chunkGenerator = self.getChunkSource().getGenerator();
         net.minecraft.world.level.levelgen.RandomState randomState = self.getChunkSource().randomState();
         net.minecraft.world.level.biome.Climate.Sampler climateSampler = randomState.createClimateSampler(net.minecraft.world.level.levelgen.densityfunction.SamplerContext.EMPTY_UNCACHED);
-        StructureStart structureStart = reference.value().generate(reference, self.dimension(), self.registryAccess(), chunkGenerator, chunkGenerator.getBiomeSource(), climateSampler, randomState, self.getStructureTemplateManager(), self.getSeed(), ChunkPos.containing(blockPos), 0, self, holder -> true);
-        if (structureStart == null || structureStart == StructureStart.INVALID_START) {
+        StructureStart structureStart = reference.value().generate(reference, self.dimension(), self.registryAccess(), chunkGenerator, chunkGenerator.getBiomeSource(), climateSampler, randomState, self.getStructureTemplateManager(), self.getSeed(), ChunkPos.containing(blockPos), self, holder -> true);
+        if (structureStart == null) {
             return;
         }
         BoundingBox boundingBox = structureStart.getBoundingBox();
@@ -917,7 +917,8 @@ public abstract class ServerLevelMixin implements CraftmineLevelDuck {
     // failing on non-precipitating grafted nether/end patches) versus the snapshot's
     // constant storm. This handler replicates the fork's effective condition:
     // with the effect active the whole vanilla condition collapses to the roll.
-    @Unique
+    // @Inject handlers are implicitly unique; a redundant @Unique here only
+    // produces a runtime warning on every launch.
     @Inject(method = "tickThunder(Lnet/minecraft/world/level/chunk/LevelChunk;)V", at = @At("HEAD"), cancellable = true)
     private void craftmine$eternalLightningStrikes(LevelChunk chunk, CallbackInfo ci) {
         if (!dev.craftmine.server.CraftmineGameplayEffects.isActive((ServerLevel) (Object) this, WorldEffects.ETERNAL_LIGHTNING)) {

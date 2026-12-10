@@ -1,33 +1,59 @@
 package dev.craftmine.mixin;
 
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.WritableRegistry;
+import net.minecraft.core.registries.BuiltinRegistryBuilder;
+import net.minecraft.core.registries.Registries;
 
 /**
- * Registers all craftmine content during the vanilla bootstrap window.
+ * SECONDARY registration trigger (fabric-api-less environments only).
  *
- * 26.3 freezes the built-in registries inside BuiltInRegistries.bootStrap()
- * (createContents -> freeze -> validate). Custom content must be registered
- * after vanilla's contents are created but BEFORE freeze(), so we inject right
- * before the freeze() invocation. The mod entrypoint is far too late — the
- * server would crash with "Registry is already frozen".
+ * 26.4 moved built-in registry population and freezing into
+ * BuiltinRegistryBuilder.bootStrap() (createContents -> freeze -> validate),
+ * and the mod originally registered all content here, right before freeze().
+ *
+ * With fabric-api present this injection is DEAD CODE: fabric-registry-sync
+ * @Redirects the BuiltinRegistryBuilder.bootStrap() CALL inside
+ * BuiltInRegistries.bootStrap() (first call = createContents only, later call
+ * = freeze), so the builder's bootStrap() method body never executes at all.
+ * Registration in fabric environments is handled by BuiltInRegistriesStaticMixin
+ * (TAIL of the static wrapper) instead. This handler remains as the fallback
+ * for environments where fabric-api's registry-sync is absent and vanilla's
+ * original flow runs; CraftmineBootstrap's completion guard makes the two
+ * triggers mutually exclusive.
+ *
+ * The craftmine-only client-root pass is skipped via the key check below
+ * (content belongs in the common root's registries; the check is irrelevant
+ * for the static-wrapper trigger, which has no builder instance in scope).
  */
-@Mixin(BuiltInRegistries.class)
+@Mixin(BuiltinRegistryBuilder.class)
 public abstract class BuiltInRegistriesMixin {
+
+    @Shadow @Final
+    private WritableRegistry<WritableRegistry<?>> registry;
 
     @Inject(
         method = "bootStrap",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/core/registries/BuiltInRegistries;freeze()V"
+            target = "Lnet/minecraft/core/registries/BuiltinRegistryBuilder;freeze()V"
         )
     )
-    private static void craftmine$registerContent(CallbackInfo ci) {
-        dev.craftmine.registry.CraftmineBootstrap.bootstrapAll();
+    private void craftmine$registerContent(CallbackInfo ci) {
+        // BuiltinRegistryBuilder is shared by the common and client registry
+        // roots in 26.4 (both roots carry the identifier minecraft:root, so
+        // this check alone does not deduplicate - the completion guard in
+        // CraftmineBootstrap does). Keep it to skip registrations that would
+        // target the client-only registry set in exotic no-fabric setups.
+        if (this.registry.key().identifier().equals(Registries.ROOT_REGISTRY_NAME)) {
+            dev.craftmine.registry.CraftmineBootstrap.bootstrapAll();
+        }
     }
 
     /**

@@ -65,10 +65,8 @@ mutable field net/minecraft/server/MinecraftServer registries Lnet/minecraft/cor
 # Client-resync machine reads the network connection behind the play listener
 accessible field net/minecraft/server/network/ServerCommonPacketListenerImpl connection Lnet/minecraft/network/Connection;
 
-# Sky-block pipeline registration: 26.3 keeps the fog snippet and the
-# register method private (SkyBlockPipelines builds minecraft:pipeline/sky_block)
-accessible field net/minecraft/client/renderer/RenderPipelines MATRICES_FOG_SNIPPET Lcom/mojang/renderpearl/api/pipeline/RenderPipeline$Snippet;
-accessible method net/minecraft/client/renderer/RenderPipelines register (Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;)Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;
+# Sky-block pipeline registration: 26.4 keeps the fog snippet private (SkyBlockPipelines builds minecraft:pipeline/sky_block)
+accessible field net/minecraft/client/renderer/pipeline/RenderPipelines MATRICES_FOG_SNIPPET Lcom/mojang/blaze3d/pipeline/RenderPipeline$Snippet;
 
 # Task 42 (mine exits): MineExitStructure re-uses JigsawStructure's state - the
 # class is final and the start-pool fields are private in 26.3

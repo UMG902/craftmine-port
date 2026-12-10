@@ -6,7 +6,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.toasts.Toast;
 import net.minecraft.client.gui.components.toasts.ToastManager;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Items;
@@ -64,7 +64,7 @@ public class LevelUpToast implements Toast {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, Font font, long time) {
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, BACKGROUND_SPRITE, 0, 0, this.width(), this.height());
+        graphics.blitSprite(GuiPipeline.TEXTURED, BACKGROUND_SPRITE, 0, 0, this.width(), this.height());
         graphics.text(font, Component.translatableEscape("level.gained", this.level), TEXT_X, LEVEL_TEXT_Y, -256, false);
         graphics.text(font, Component.translatable("level.unlock_hint", Component.keybind("key.unlocks")), TEXT_X, HINT_TEXT_Y, -1, false);
         graphics.fakeItem(Items.EXPERIENCE_BOTTLE.getDefaultInstance(), ICON_X, ICON_Y);

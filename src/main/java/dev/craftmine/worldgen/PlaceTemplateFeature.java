@@ -56,7 +56,7 @@ public record PlaceTemplateFeature(List<Identifier> templates, Optional<Rotation
         Rotation[] rotations = Rotation.values();
         Rotation rotation = this.forcedRotation().orElseGet(() -> rotations[random.nextInt(rotations.length)]);
         Identifier templateId = Util.getRandom(this.templates(), random);
-        StructureTemplate template = CraftmineServerHooks.theGame().structureManager().getOrCreate(templateId);
+        StructureTemplate template = CraftmineServerHooks.theGame().structureManager().getOrEmpty(templateId);
         // One chunk of slack around the origin so big templates survive chunk borders.
         ChunkPos chunk = ChunkPos.containing(origin);
         BoundingBox bounds = new BoundingBox(

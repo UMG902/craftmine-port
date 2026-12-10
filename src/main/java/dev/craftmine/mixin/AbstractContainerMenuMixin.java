@@ -57,13 +57,16 @@ public abstract class AbstractContainerMenuMixin implements CraftmineMenuTypeDuc
         method = "addInventoryExtendedSlots",
         at = @At(
             value = "NEW",
-            target = "(Lnet/minecraft/world/Container;III)Lnet/minecraft/world/inventory/Slot;"
+            // 26.4: Slot gained a Slot.Section parameter; the old 4-arg
+            // Slot(Container,int,int,int) no longer exists (this call site
+            // passes Section.INVENTORY).
+            target = "(Lnet/minecraft/world/Container;IIILnet/minecraft/world/inventory/Slot$Section;)Lnet/minecraft/world/inventory/Slot;"
         )
     )
-    private Slot craftmine$gatedPocketSlot(Container container, int index, int x, int y) {
+    private Slot craftmine$gatedPocketSlot(Container container, int index, int x, int y, Slot.Section section) {
         if (container instanceof Inventory) {
             return new CraftminePocketSlot(container, index, x, y);
         }
-        return new Slot(container, index, x, y);
+        return new Slot(container, index, x, y, section);
     }
 }

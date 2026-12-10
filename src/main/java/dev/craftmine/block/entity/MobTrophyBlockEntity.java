@@ -6,7 +6,7 @@ import dev.craftmine.item.MobTrophyInfo;
 import dev.craftmine.registry.CraftmineContent;
 import dev.craftmine.registry.CraftmineDataComponents;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -29,7 +29,7 @@ public class MobTrophyBlockEntity extends BlockEntity {
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider provider) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider provider) {
         return this.saveWithoutMetadata(provider);
     }
 

@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.At;
  *       MobTrophyBlock.GRADE, Grade.GRASS).color(), Blocks.MOB_TROPHY);
  * Without the sky registration the "SKY LOL" texture gets biome-tinted
  * (grass green) - reported as the hub walls looking wrong.
- * 26.3's register takes a List<BlockTintSource>; createDefault is static, so
+ * 26.4's register takes a List<BlockTintSource>; createDefault is static, so
  * the instance is captured via ModifyReturnValue (MixinExtras ships with the
  * loader - the game log shows MixinExtrasServiceImpl initializing).
  */

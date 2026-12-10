@@ -14,7 +14,7 @@ package dev.craftmine.mixin;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
@@ -37,13 +37,13 @@ public abstract class AbstractContainerScreenMixin {
     protected AbstractContainerMenu menu;
 
     @Inject(method = "extractSlots", at = @At("TAIL"))
-    private void craftmine$renderLockedSlots(GuiGraphicsExtractor graphics, int mouseX, int mouseY, CallbackInfo ci) {
+    private void craftmine$renderLockedSlots(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         if ((Object) this instanceof CreativeModeInventoryScreen) {
             return;
         }
         for (Slot slot : this.menu.slots) {
             if (slot.isActive()) continue;
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, craftmine$DISABLED_SLOT, slot.x - 1, slot.y - 1, 18, 18);
+            graphics.blitSprite(GuiPipeline.TEXTURED, craftmine$DISABLED_SLOT, slot.x - 1, slot.y - 1, 18, 18);
         }
     }
 }

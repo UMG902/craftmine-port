@@ -6,11 +6,8 @@ import net.minecraft.client.Minecraft;
 public class CraftmineClient implements ClientModInitializer {
         @Override
         public void onInitializeClient() {
-                // Runs at the head of Minecraft's constructor (Fabric patch):
-                // registries are bootstrapped+frozen already (all craftmine content
-                // exists) and every consumer of the maps below (renderer creation,
-                // ParticleResources, item model baking) comes later.
-                CraftmineClientRenderers.registerAll();
+                // 26.4 renderer/model registrations happen in the corresponding
+                // vanilla registry bootstrap methods (see the client mixins).
                 // Task 31: the shared unlock-gating slot classes resolve the
                 // unlock state through this client resolver (the client keeps
                 // its unlock state on the ClientPacketListener, the fork kept

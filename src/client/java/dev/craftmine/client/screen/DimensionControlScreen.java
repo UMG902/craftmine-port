@@ -2,7 +2,7 @@ package dev.craftmine.client.screen;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -22,11 +22,14 @@ public class DimensionControlScreen extends AbstractContainerScreen<DimensionCon
     }
 
     @Override
-    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractContents(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         int left = (this.width - this.imageWidth) / 2;
         int top = (this.height - this.imageHeight) / 2;
-        graphics.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND_TEXTURE,
+        graphics.blit(GuiPipeline.TEXTURED, BACKGROUND_TEXTURE,
             left, top, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
-        super.extractContents(graphics, mouseX, mouseY, partialTick);
+        super.extractContents(graphics);
     }
 }

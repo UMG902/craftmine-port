@@ -121,10 +121,13 @@ public abstract class AbstractCraftingMenuMixin {
         method = "addCraftingGridSlots",
         at = @At(
             value = "NEW",
-            target = "(Lnet/minecraft/world/Container;III)Lnet/minecraft/world/inventory/Slot;"
+            // 26.4: Slot gained a Slot.Section parameter; this call site
+            // passes Section.INPUT, which CraftmineCraftingSlot already
+            // forwards to its super call.
+            target = "(Lnet/minecraft/world/Container;IIILnet/minecraft/world/inventory/Slot$Section;)Lnet/minecraft/world/inventory/Slot;"
         )
     )
-    private Slot craftmine$gatedGridSlot(Container container, int index, int x, int y) {
+    private Slot craftmine$gatedGridSlot(Container container, int index, int x, int y, Slot.Section section) {
         Player player = owner();
         return new CraftmineCraftingSlot(container, index, x, y, player);
     }

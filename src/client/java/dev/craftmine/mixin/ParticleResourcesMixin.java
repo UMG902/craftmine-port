@@ -1,80 +1,76 @@
 package dev.craftmine.mixin;
 
-// NOTE: This mixin intentionally lives in OUR package (dev.craftmine.mixin), NOT in
-// net.minecraft.client.particle. A mixin config whose "package" is a vanilla package
-// makes Mixin treat every vanilla class in that package as a forbidden reference
-// (IllegalClassLoadError "cannot be referenced directly") and crashes the client at
-// startup. Private member shadowing works fine cross-package; only the mixin CONFIG
-// package must point at our own classes.
-
 import java.util.Map;
 
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import dev.craftmine.registry.CraftmineParticleTypes;
 import dev.craftmine.client.render.MineTravelParticle;
+import dev.craftmine.registry.CraftmineParticleTypes;
+import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.ParticleResources;
 import net.minecraft.client.particle.SpriteSet;
-import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 
 /**
- * Registers the mine_travel particle provider on every ParticleResources
- * instance. In 25w14craftmine vanilla registers it inside ParticleEngine's
- * provider list; 26.3 moved providers into ParticleResources.registerProviders
- * (instance method). The private register(ParticleType,
- * SpriteParticleRegistration) overload cannot be invoked directly (the
- * registration interface is a private inner), so this mixin replicates its
- * exact body: create a MutableSpriteSet (private class - constructed by
- * reflection, since an @Invoker interface could not be classloaded safely at
- * this point), put it into spriteSets under the particle's registry key, and
- * put the provider (built from that set) into providers under the particle's
- * numeric registry id. Hooking the TAIL of registerProviders covers every
- * ParticleResources construction. The sprite set is then filled by the normal
- * particle reload via the spriteSets map.
+ * Adds the existing mine-travel provider to 26.4's client particle-provider
+ * registry. 26.4 moved particle bootstrap to a static registry bootstrap and
+ * changed provider lookup from numeric particle IDs to ResourceKeys.
  */
 @Mixin(ParticleResources.class)
 public abstract class ParticleResourcesMixin {
 
-    // The field's value type is the private MutableSpriteSet; shadowed with
-    // a wildcard since Mixin compares erased descriptors only.
-    @Shadow
-    private Map<Identifier, ?> spriteSets;
+    @Shadow @Final
+    private static Map<ResourceKey<ParticleProvider<?>>, ?> SPRITE_SETS;
 
-    @Shadow
-    private Int2ObjectMap<ParticleProvider<?>> providers;
-
-    @Inject(method = "registerProviders", at = @At("TAIL"))
-    private void craftmine$registerMineTravel(CallbackInfo ci) {
-        ParticleType<?> type = CraftmineParticleTypes.MINE_TRAVEL;
+    @Inject(method = "bootstrap", at = @At("TAIL"))
+    private static void craftmine$registerMineTravel(
+        WritableRegistry<ParticleProvider<?>> providers,
+        CallbackInfo ci
+    ) {
+        var particleType = CraftmineParticleTypes.MINE_TRAVEL;
+        Identifier particleId = BuiltInRegistries.PARTICLE_TYPE.getKey(particleType);
+        ResourceKey<ParticleProvider<?>> providerKey = ResourceKey.create(
+            ClientRegistries.PARTICLE_PROVIDER,
+            particleId
+        );
         SpriteSet spriteSet = craftmine$newMutableSpriteSet();
-        ((Map<Identifier, Object>) this.spriteSets).put(BuiltInRegistries.PARTICLE_TYPE.getKey(type), spriteSet);
-        this.providers.put(BuiltInRegistries.PARTICLE_TYPE.getId(type), new MineTravelParticle.Provider(spriteSet));
+
+        // MutableSpriteSet is private, so shadow the map with a wildcard and
+        // perform the one erased-value insertion that vanilla's register()
+        // helper performs.
+        ((Map<ResourceKey<ParticleProvider<?>>, Object>) (Map<?, ?>) SPRITE_SETS)
+            .put(providerKey, spriteSet);
+        Registry.register(providers, providerKey, new MineTravelParticle.Provider(spriteSet));
     }
 
-    /**
-     * MutableSpriteSet is a PRIVATE inner class - constructed reflectively.
-     * An @Invoker("<init>") factory cannot be used: calling it would classload
-     * the invoker interface, which sponge-mixin rejects until the target class
-     * (ParticleResources$MutableSpriteSet) has been loaded and transformed -
-     * and at registerProviders TAIL time the inner class may not have loaded.
-     */
+    /** MutableSpriteSet is private; construct it just as ParticleResources.register does. */
     private static SpriteSet craftmine$newMutableSpriteSet() {
         try {
-            Class<?> clazz = Class.forName("net.minecraft.client.particle.ParticleResources$MutableSpriteSet");
-            var ctor = clazz.getDeclaredConstructor();
-            ctor.setAccessible(true);
-            return (SpriteSet) ctor.newInstance();
+            // Resolve the nested implementation through ParticleResources.class
+            // rather than a hard-coded binary name: Loom remaps class symbols,
+            // but not String literals, so Class.forName("...$MutableSpriteSet")
+            // would fail in a remapped production game.
+            for (Class<?> nested : ParticleResources.class.getDeclaredClasses()) {
+                if (!SpriteSet.class.isAssignableFrom(nested)) {
+                    continue;
+                }
+                var ctor = nested.getDeclaredConstructor();
+                ctor.setAccessible(true);
+                return (SpriteSet) ctor.newInstance();
+            }
+            throw new IllegalStateException("No nested SpriteSet implementation found in ParticleResources");
         } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("Cannot instantiate ParticleResources$MutableSpriteSet", e);
+            throw new IllegalStateException("Cannot instantiate ParticleResources sprite set", e);
         }
     }
 }

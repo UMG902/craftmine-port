@@ -12,7 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.StringSplitter;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.Holder;
 import net.minecraft.locale.Language;
@@ -203,7 +203,7 @@ public class PlayerUnlockWidget {
     public void draw(GuiGraphicsExtractor graphics, int scrollLeft, int scrollTop) {
         if (!this.display.hidden() || this.unlocked) {
             Identifier frame = this.getSpriteType().frameSprite(this.getFrameShape());
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, frame, scrollLeft + this.getX() + 3, scrollTop + this.getY(), 26, 26);
+            graphics.blitSprite(GuiPipeline.TEXTURED, frame, scrollLeft + this.getX() + 3, scrollTop + this.getY(), 26, 26);
             ItemStack icon = this.getIconItem();
             if (icon != null) {
                 graphics.fakeItem(icon, scrollLeft + this.getX() + 8, scrollTop + this.getY() + 5);
@@ -271,7 +271,7 @@ public class PlayerUnlockWidget {
                           int mouseX, int mouseY, int viewWidth, int viewHeight) {
         if (!this.isVisibleAtAll()) {
             Identifier frame = WidgetSpriteType.UNOBTAINED.frameSprite(this.getFrameShape());
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, frame, scrollLeft + this.getX() + 3, scrollTop + this.getY(), 26, 26);
+            graphics.blitSprite(GuiPipeline.TEXTURED, frame, scrollLeft + this.getX() + 3, scrollTop + this.getY(), 26, 26);
             return;
         }
         TooltipInfo info = this.tooltipInfo();
@@ -303,11 +303,11 @@ public class PlayerUnlockWidget {
         int cardHeight = titleBlockHeight + descriptionBlockHeight;
         if (!info.description.isEmpty()) {
             int cardTop = flipVertically ? titleBottom - cardHeight : titleTop;
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, TITLE_BOX_SPRITE, cardLeft, cardTop, info.width, cardHeight);
+            graphics.blitSprite(GuiPipeline.TEXTURED, TITLE_BOX_SPRITE, cardLeft, cardTop, info.width, cardHeight);
         }
         WidgetSpriteType spriteType = this.getSpriteType();
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, spriteType.boxSprite(), cardLeft, titleTop, info.width, titleBlockHeight);
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, spriteType.frameSprite(this.getFrameShape()),
+        graphics.blitSprite(GuiPipeline.TEXTURED, spriteType.boxSprite(), cardLeft, titleTop, info.width, titleBlockHeight);
+        graphics.blitSprite(GuiPipeline.TEXTURED, spriteType.frameSprite(this.getFrameShape()),
             scrollLeft + this.getX() + 3, scrollTop + this.getY(), 26, 26);
         int textLeft = cardLeft + 5;
         if (flipHorizontally) {
@@ -441,7 +441,7 @@ public class PlayerUnlockWidget {
     }
 
     private void playUiSound(net.minecraft.sounds.SoundEvent sound, float pitch, float volume) {
-        this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
+        this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(net.minecraft.core.Holder.direct(sound), pitch, volume));
     }
 
     /**

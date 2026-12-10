@@ -1,5 +1,6 @@
 package dev.craftmine.client.screen;
 
+import dev.craftmine.client.render.DyeColors;
 import java.util.List;
 import java.util.Objects;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -12,7 +13,7 @@ import net.minecraft.client.gui.layouts.SpacerElement;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -82,14 +83,19 @@ public class DoorScreen extends AbstractContainerScreen<DoorMenu> {
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         graphics.text(this.font, this.menu.getKey().getHoverName(), 30, 12, -1);
     }
 
     @Override
-    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        graphics.blit(RenderPipelines.GUI_TEXTURED, BOOK_LOCATION, this.leftPos, this.topPos, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
-        super.extractContents(graphics, mouseX, mouseY, partialTick);
+    public void extractContents(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
+        graphics.blit(GuiPipeline.TEXTURED, BOOK_LOCATION, this.leftPos, this.topPos, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
+        super.extractContents(graphics);
     }
 
     /**
@@ -106,7 +112,10 @@ public class DoorScreen extends AbstractContainerScreen<DoorMenu> {
         }
 
         @Override
-        protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
             ScreenRectangle bounds = this.getRectangle();
             DoorMenu.Layout layout = Objects.requireNonNullElse(DoorScreen.this.menu.getOption(), DoorMenu.ERROR);
             List<DoorMenu.FieldType> fields = layout.fields();
@@ -134,7 +143,7 @@ public class DoorScreen extends AbstractContainerScreen<DoorMenu> {
                     int cellY = gridTop + row * cell;
                     int cellEndX = cellX + cellInner;
                     int cellEndY = cellY + cellInner;
-                    graphics.fill(cellX, cellY, cellEndX, cellEndY, 0xFF000000 | field.color.getTextureDiffuseColor());
+                    graphics.fill(cellX, cellY, cellEndX, cellEndY, 0xFF000000 | DyeColors.rgb(field.color));
                     if (mouseX >= cellX && mouseX < cellEndX && mouseY >= cellY && mouseY < cellEndY) {
                         hoverTooltip = field.tooltip;
                     }

@@ -1,7 +1,7 @@
 package dev.craftmine.client.screen;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
@@ -157,7 +157,7 @@ public enum UnlockTabType {
         Sprites sprites = selected ? this.selectedSprites : this.unselectedSprites;
         Identifier sprite = index == 0 ? sprites.first()
             : (index == this.max - 1 ? sprites.last() : sprites.middle());
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite,
+        graphics.blitSprite(GuiPipeline.TEXTURED, sprite,
             x + this.slotOffsetX(index, spanX), y + this.slotOffsetY(index, spanY), this.width, this.height);
     }
 

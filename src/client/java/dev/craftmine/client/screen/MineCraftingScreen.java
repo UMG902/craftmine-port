@@ -1,14 +1,17 @@
 package dev.craftmine.client.screen;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.SpriteIconButton;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
@@ -112,7 +115,7 @@ public class MineCraftingScreen extends AbstractContainerScreen<MineCraftingMenu
         this.rerollButton = SpriteIconButton.builder(Component.empty(), this::rerollMine, true)
             .sprite(Identifier.withDefaultNamespace("icon/reroll"), 12, 12).size(18, 18).build();
         this.rerollButton.setTooltip(Tooltip.create(Component.translatable("container.mine_crafter.reroll")));
-        this.rerollButton.visible = false;
+        this.rerollButton.setVisible(false);
     }
 
     private MineCraftingMenu menu() {
@@ -178,7 +181,9 @@ public class MineCraftingScreen extends AbstractContainerScreen<MineCraftingMenu
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         // 26.3 text() drops alpha-0 colors: fork's RGB constants need 0xFF alpha bytes.
         if (this.menu().isMineCompleted()) {
             Component outcome = Component.translatable(this.menu().wasMineSuccess()
@@ -211,8 +216,11 @@ public class MineCraftingScreen extends AbstractContainerScreen<MineCraftingMenu
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
+        super.extractRenderState(graphics);
         if (!this.menu().isBossMine() || this.menu().isMineCompleted()) {
             this.renderExperienceBar(graphics, mouseX, mouseY, partialTick);
             this.renderExperienceLevel(graphics);
@@ -225,18 +233,18 @@ public class MineCraftingScreen extends AbstractContainerScreen<MineCraftingMenu
         if (required > 0) {
             int progressWidth = (int) ((float) this.menu().getCurrentExp() / (float) required * 161.0F);
             int barTop = this.topPos - 16;
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, EXPERIENCE_BAR_BACKGROUND_SPRITE, barLeft, barTop, XP_BAR_WIDTH, XP_BAR_HEIGHT);
+            graphics.blitSprite(GuiPipeline.TEXTURED, EXPERIENCE_BAR_BACKGROUND_SPRITE, barLeft, barTop, XP_BAR_WIDTH, XP_BAR_HEIGHT);
             if (progressWidth > 0) {
-                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, EXPERIENCE_BAR_PROGRESS_SPRITE, 182, 11, 0, 0, barLeft, barTop, progressWidth, XP_BAR_HEIGHT);
+                graphics.blitSprite(GuiPipeline.TEXTURED, EXPERIENCE_BAR_PROGRESS_SPRITE, 182, 11, 0, 0, barLeft, barTop, progressWidth, XP_BAR_HEIGHT);
             }
         }
         this.donateButton.setPosition(this.leftPos + this.imageWidth - 28, this.topPos - 23);
-        this.donateButton.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        this.donateButton.extractRenderState(graphics);
         // Top right of the panel, directly under the donate ("level up") button.
-        this.rerollButton.visible = this.canReroll();
-        if (this.rerollButton.visible) {
+        this.rerollButton.setVisible(this.canReroll());
+        if (this.rerollButton.isVisible()) {
             this.rerollButton.setPosition(this.leftPos + this.imageWidth - 25, this.topPos + 4);
-            this.rerollButton.extractRenderState(graphics, mouseX, mouseY, partialTick);
+            this.rerollButton.extractRenderState(graphics);
         }
     }
 
@@ -271,8 +279,8 @@ public class MineCraftingScreen extends AbstractContainerScreen<MineCraftingMenu
         }
         this.donateButton.active = this.canDonateExperienceToMineCrafter();
         this.donateButton.setFocused(false);
-        this.rerollButton.visible = this.canReroll();
-        this.rerollButton.active = this.rerollButton.visible;
+        this.rerollButton.setVisible(this.canReroll());
+        this.rerollButton.active = this.rerollButton.isVisible();
         this.rerollButton.setFocused(false);
     }
 
@@ -285,39 +293,70 @@ public class MineCraftingScreen extends AbstractContainerScreen<MineCraftingMenu
         ((CraftmineSlotDuck) slot).craftmine$setAnimTarget(target.x, target.y);
     }
 
-    @Override
-    protected void extractSlot(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY) {
-        float partialTick = this.minecraft.getDeltaTracker().getRealtimeDeltaTicks();
-        CraftmineSlotDuck slotDuck = (CraftmineSlotDuck) slot;
-        if (slotDuck.shouldMove()) {
-            slotDuck.craftmine$setPosition(
-                (int) Mth.lerp(partialTick, (float) slot.x, slotDuck.craftmine$animTargetX()),
-                (int) Mth.lerp(partialTick, (float) slot.y, slotDuck.craftmine$animTargetY()));
+    /**
+     * 26.4 represents container slots as focusable SlotWidgets rather than
+     * extracting raw Slot objects.  The custom widget keeps the same per-slot
+     * interpolation and 2D spin that the previous extractSlot override used.
+     */
+    private final class AnimatedSlotWidget extends SlotWidget {
+        AnimatedSlotWidget(Slot slot) {
+            super(slot, MineCraftingScreen.this.minecraft, MineCraftingScreen.this.imageWidth,
+                MineCraftingScreen.this.leftPos, MineCraftingScreen.this.topPos,
+                SlotWidget.defaultTooltip(MineCraftingScreen.this.minecraft));
         }
-        if (slotDuck.shouldRotate()) {
-            // crafting-board slots and drawer slots spin on separate dials
-            float angle = slot instanceof MineCraftingSlot
-                ? (this.mapRot[0] = Mth.lerp(partialTick, this.mapRot[0], this.mapRot[1]))
-                : (this.rot[0] = Mth.lerp(partialTick, this.rot[0], this.rot[1]));
-            graphics.pose().pushMatrix();
-            graphics.pose().translate((float) slot.x + 8.0F, (float) slot.y + 8.0F);
-            // the old GuiGraphicsExtractor.rotation hack rotated inside the 3D item pipeline where the
-            // -16 y-scale flipped the axis, so the 2D rotation has to run inverted to match
-            graphics.pose().rotate(-angle);
-            graphics.pose().translate(-((float) slot.x + 8.0F), -((float) slot.y + 8.0F));
-            super.extractSlot(graphics, slot, mouseX, mouseY);
-            graphics.pose().popMatrix();
-        } else {
-            super.extractSlot(graphics, slot, mouseX, mouseY);
+
+        @Override
+        protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+            Slot slot = this.slot();
+            if (!slot.isActive()) {
+                return;
+            }
+            float partialTick = graphics.partialTicks();
+            CraftmineSlotDuck slotDuck = (CraftmineSlotDuck) slot;
+            if (slotDuck.shouldMove()) {
+                slotDuck.craftmine$setPosition(
+                    (int) Mth.lerp(partialTick, (float) slot.x, slotDuck.craftmine$animTargetX()),
+                    (int) Mth.lerp(partialTick, (float) slot.y, slotDuck.craftmine$animTargetY()));
+                this.setPosition(MineCraftingScreen.this.leftPos + slot.x - 1,
+                    MineCraftingScreen.this.topPos + slot.y - 1);
+            }
+            if (slotDuck.shouldRotate()) {
+                float angle = slot instanceof MineCraftingSlot
+                    ? (MineCraftingScreen.this.mapRot[0] = Mth.lerp(partialTick, MineCraftingScreen.this.mapRot[0], MineCraftingScreen.this.mapRot[1]))
+                    : (MineCraftingScreen.this.rot[0] = Mth.lerp(partialTick, MineCraftingScreen.this.rot[0], MineCraftingScreen.this.rot[1]));
+                graphics.pose().pushMatrix();
+                graphics.pose().translate((float) this.getX() + 9.0F, (float) this.getY() + 9.0F);
+                graphics.pose().rotate(-angle);
+                graphics.pose().translate(-((float) this.getX() + 9.0F), -((float) this.getY() + 9.0F));
+                super.extractWidgetRenderState(graphics);
+                graphics.pose().popMatrix();
+            } else {
+                super.extractWidgetRenderState(graphics);
+            }
         }
     }
 
     @Override
-    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    protected void updateSlotWidgets() {
+        List<SlotWidget> widgets = new ArrayList<>();
+        for (Slot slot : this.menu().slots) {
+            if (slot instanceof MineCraftingDrawerSlot && !this.activeDrawerSlots.contains(slot)) {
+                continue;
+            }
+            widgets.add(new AnimatedSlotWidget(slot));
+        }
+        this.setSlotWidgets(widgets);
+    }
+
+    @Override
+    public void extractContents(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         int left = this.leftPos;
         int top = this.topPos;
         if (!this.menu().isBossMine() || this.menu().isMineCompleted()) {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, DONATE_BG_LOCATION, left, top - 20, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
+            graphics.blit(GuiPipeline.TEXTURED, DONATE_BG_LOCATION, left, top - 20, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
         }
         Identifier background;
         if (this.menu().isMineActive()) {
@@ -327,7 +366,7 @@ public class MineCraftingScreen extends AbstractContainerScreen<MineCraftingMenu
         } else {
             background = this.menu().isBossMine() ? BG_BOSS_LOCATION : BG_LOCATION;
         }
-        graphics.blit(RenderPipelines.GUI_TEXTURED, background, left, top, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, background, left, top, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
         if (!this.menu().isMineActive() && !this.menu().isMineCompleted()) {
             for (MineCraftingSlot slot : this.menu().getCraftingSlots()) {
                 if (!slot.isActive()) {
@@ -336,7 +375,7 @@ public class MineCraftingScreen extends AbstractContainerScreen<MineCraftingMenu
                 Identifier slotSprite = slot.randomSlot || this.menu().isBossMine()
                     ? CONTAINER_SLOT_DISABLED_SPRITE
                     : CONTAINER_SLOT_SPRITE;
-                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, slotSprite, left + slot.x - 1, top + slot.y - 1, 18, 18);
+                graphics.blitSprite(GuiPipeline.TEXTURED, slotSprite, left + slot.x - 1, top + slot.y - 1, 18, 18);
             }
             for (MineCraftingDrawerSlot drawerSlot : this.menu().getDrawerSlots()) {
                 // Task 33: the fork's drawer loop also skips !slot.a() (gfq.java:192),
@@ -349,34 +388,21 @@ public class MineCraftingScreen extends AbstractContainerScreen<MineCraftingMenu
                     || drawerSlot.couldBeAddedToMine() && !this.menu().isBossMine()) {
                     continue;
                 }
-                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, CONTAINER_SLOT_DISABLED_SPRITE, left + drawerSlot.x - 1, top + drawerSlot.y - 1, 18, 18);
+                graphics.blitSprite(GuiPipeline.TEXTURED, CONTAINER_SLOT_DISABLED_SPRITE, left + drawerSlot.x - 1, top + drawerSlot.y - 1, 18, 18);
             }
         }
         MineCraftingResultSlot resultSlot = this.menu().getResultSlot();
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, BANNER_SLOT_SPRITE, left + resultSlot.x, top + resultSlot.y, 16, 16);
+        graphics.blitSprite(GuiPipeline.TEXTURED, BANNER_SLOT_SPRITE, left + resultSlot.x, top + resultSlot.y, 16, 16);
         if (!this.menu().isBossMine() || this.menu().isMineCompleted()) {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, BG_HINTS_LOCATION, left + 200, top, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
+            graphics.blit(GuiPipeline.TEXTURED, BG_HINTS_LOCATION, left + 200, top, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
             if (this.menu().allEffectsAreUnlocked()) {
-                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, NO_HINTS_SPRITE, left + 230, top + 70, 50, 50);
+                graphics.blitSprite(GuiPipeline.TEXTURED, NO_HINTS_SPRITE, left + 230, top + 70, 50, 50);
             }
             int scrollerOffset = (int) (55.0F * this.scrollOffs);
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SCROLLER_DISABLED_SPRITE,
+            graphics.blitSprite(GuiPipeline.TEXTURED, SCROLLER_DISABLED_SPRITE,
                 left + SCROLL_X_POS, top + SCROLL_Y_POS + scrollerOffset, SCROLLER_WIDTH, SCROLLER_HEIGHT);
         }
-        super.extractContents(graphics, mouseX, mouseY, partialTick);
-    }
-
-    @Override
-    protected void extractSlots(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        for (Slot slot : this.menu().slots) {
-            if (!slot.isActive()) {
-                continue;
-            }
-            if (slot instanceof MineCraftingDrawerSlot && !this.activeDrawerSlots.contains(slot)) {
-                continue;
-            }
-            this.extractSlot(graphics, slot, mouseX, mouseY);
-        }
+        super.extractContents(graphics);
     }
 
     @Override
@@ -422,7 +448,7 @@ public class MineCraftingScreen extends AbstractContainerScreen<MineCraftingMenu
             int scrollerTop = this.topPos + SCROLL_Y_POS;
             int scrollerBottom = scrollerTop + SCROLLER_FULL_HEIGHT;
             this.scrollOffs = ((float) event.y() - (float) scrollerTop - 7.5F) / ((float) (scrollerBottom - scrollerTop) - SCROLLER_HEIGHT);
-            this.scrollOffs = Mth.clamp(this.scrollOffs, 0.0F, 1.0F);
+            this.scrollOffs = Math.clamp(this.scrollOffs, 0.0F, 1.0F);
             this.startRow = Math.max((int) ((double) (this.scrollOffs * (float) scrollableRows) + 0.5), 0);
             this.scrollTo(this.startRow);
             return true;
@@ -441,7 +467,7 @@ public class MineCraftingScreen extends AbstractContainerScreen<MineCraftingMenu
         int scrollableRows = Mth.ceil((float) this.drawerItems() / 9.0F) - 4;
         if (scrollableRows > 0) {
             float step = (float) scrollY / (float) scrollableRows;
-            this.scrollOffs = Mth.clamp(this.scrollOffs - step, 0.0F, 1.0F);
+            this.scrollOffs = Math.clamp(this.scrollOffs - step, 0.0F, 1.0F);
             this.startRow = Math.max((int) (this.scrollOffs * (float) scrollableRows + 0.5F), 0);
             this.scrollTo(this.startRow);
         }
@@ -449,8 +475,8 @@ public class MineCraftingScreen extends AbstractContainerScreen<MineCraftingMenu
     }
 
     @Override
-    protected boolean hasClickedOutside(double x, double y, int left, int top) {
-        return x < left || y < top || x >= left + this.imageWidth || y >= top + this.imageHeight;
+    protected boolean hasClickedOutside(double x, double y) {
+        return x < this.leftPos || y < this.topPos || x >= this.leftPos + this.imageWidth || y >= this.topPos + this.imageHeight;
     }
 
     /** Shows drawer rows [startRow, startRow+4) in the 4 visible drawer rows. */
@@ -467,5 +493,6 @@ public class MineCraftingScreen extends AbstractContainerScreen<MineCraftingMenu
                 this.activeDrawerSlots.remove(drawerSlot);
             }
         }
+        this.updateSlotWidgets();
     }
 }

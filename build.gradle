@@ -12,6 +12,23 @@ base {
 loom {
         splitEnvironmentSourceSets()
 
+        // Dev-only client smoke test: `./gradlew runClient -PdevSmokeTest`
+        // arms the CraftmineDevSmokeTestMixin harness (-Dcraftmine.dev.smoke),
+        // which reaches the title screen, creates + joins a fresh world and
+        // exits cleanly. Harmless no-op for normal runClient invocations.
+        if (project.hasProperty("devSmokeTest")) {
+                runs {
+                        client {
+                                vmArg "-Dcraftmine.dev.smoke=true"
+                                // 26.4 renderpearl refuses CPU-type Vulkan devices by
+                                // default; the headless smoke test renders on lavapipe.
+                                vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
+                                // One-line-per-stage sky-window pipeline diagnostics.
+                                vmArg "-Dcraftmine.debug.skyWindows=true"
+                        }
+                }
+        }
+
         mods {
                 "craftmine" {
                         sourceSet sourceSets.main
@@ -25,6 +42,8 @@ loom {
 dependencies {
         minecraft "com.mojang:minecraft:${project.minecraft_version}"
         implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+        // Mod Menu API, compile-only and NOT packaged: Mod Menu is optional. See libs/README.md.
+        compileOnly files("libs/modmenu-api-stub.jar")
         // Minimal client-side fabric modules, shipped jar-in-jar (matches the
         // module set the runtime log showed for the working builds). Include
         // makes loom bundle them into META-INF/jars and rewrite fabric.mod.json.

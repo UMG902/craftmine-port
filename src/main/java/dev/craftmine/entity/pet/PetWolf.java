@@ -303,15 +303,15 @@ public class PetWolf extends AbstractPet implements NeutralMob {
     protected SoundEvent getAmbientSound() {
         WolfSoundVariant.WolfSoundSet sounds = this.getSoundSet();
         if (this.isAngry()) {
-            return sounds.growlSound().value();
+            return sounds.growlSound().map(Holder::value).orElse(null);
         }
         if (this.random.nextInt(3) == 0) {
             if (this.isTame() && this.getHealth() < 20.0F) {
-                return sounds.whineSound().value();
+                return sounds.whineSound().map(Holder::value).orElse(null);
             }
-            return sounds.pantSound().value();
+            return sounds.pantSound().map(Holder::value).orElse(null);
         }
-        return sounds.ambientSound().value();
+        return sounds.ambientSound().map(Holder::value).orElse(null);
     }
 
     private WolfSoundVariant.WolfSoundSet getSoundSet() {

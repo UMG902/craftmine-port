@@ -19,7 +19,7 @@ public class MineCraftingDrawerSlot extends Slot {
     final MineCraftingMenu menu;
 
     public MineCraftingDrawerSlot(Container container, int index, int x, int y, MineCraftingMenu menu) {
-        super(container, index, x, y);
+        super(container, index, x, y, Slot.Section.CONTAINER);
         this.menu = menu;
     }
 

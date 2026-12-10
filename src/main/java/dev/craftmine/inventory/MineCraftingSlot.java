@@ -27,7 +27,7 @@ public class MineCraftingSlot extends Slot implements CraftmineSlotDuck {
     }
 
     public MineCraftingSlot(Container container, int index, int x, int y, MineCraftingMenu menu, boolean randomSlot) {
-        super(container, index, x, y);
+        super(container, index, x, y, Slot.Section.INPUT);
         this.randomSlot = randomSlot;
         this.menu = menu;
     }

@@ -43,6 +43,7 @@ public abstract class ServerLessCommonPacketListenerImpl implements ServerCommon
 
     protected final Connection connection;
     private final boolean transferred;
+    private final net.minecraft.server.network.ClientDebugInfo debugInfo;
     private long keepAliveTime;
     private boolean keepAlivePending;
     private long keepAliveChallenge;
@@ -55,6 +56,9 @@ public abstract class ServerLessCommonPacketListenerImpl implements ServerCommon
         this.keepAliveTime = Util.getMillis();
         this.latency = cookie.latency();
         this.transferred = cookie.transferred();
+        // 26.4: carry the connection's ClientDebugInfo (client brand / mod metadata)
+        // through to the replacement cookie instead of creating a fresh, empty one.
+        this.debugInfo = cookie.debugInfo();
     }
 
     private void close() {
@@ -163,6 +167,6 @@ public abstract class ServerLessCommonPacketListenerImpl implements ServerCommon
     }
 
     protected CommonListenerCookie createCookie(ClientInformation clientInformation) {
-        return new CommonListenerCookie(this.playerProfile(), this.latency, clientInformation, this.transferred);
+        return new CommonListenerCookie(this.playerProfile(), this.latency, clientInformation, this.transferred, this.debugInfo);
     }
 }

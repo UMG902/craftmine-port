@@ -186,7 +186,7 @@ public class WorldGenBuilder {
             // Task 38 (fork fce.a 1:1): seed = (long)this.hashCode() - the fork's
             // identity hash of the WorldGenBuilder, giving each crafted mine its own
             // deterministic-at-craft-time RNG input (persisted via the generator JSON).
-            return (ChunkGenerator)this.chunkGeneratorOverride.get().apply(this.registries, multiNoiseBiomeSource, holder, this.craftSeed());
+            return (ChunkGenerator)this.chunkGeneratorOverride.get().apply(this.registries, multiNoiseBiomeSource, holder, builder.defaultBlock(), this.craftSeed());
         }
         return new NoiseBasedChunkGenerator((BiomeSource)multiNoiseBiomeSource, holder);
     }
@@ -237,12 +237,12 @@ public class WorldGenBuilder {
 
     public static interface ChunkGeneratorGenerator {
         // Task 38 (fork fce.a 1:1): the fork's custom-generator lambda receives the
-        // NoiseGeneratorSettings holder whose seed field carries (long)builder.hashCode()
-        // (the fork stores it ON the settings record and reads it back via ekz.p();
-        // 26.3's NoiseGeneratorSettings has no seed field, so the value is handed to
-        // the lambda directly). grid_world uses it to seed its layout RNG so every
-        // crafted grid mine gets its own spacing/width/y instead of a constant.
-        ChunkGenerator apply(HolderLookup.Provider provider, BiomeSource biomeSource, Holder<NoiseGeneratorSettings> holder, long craftSeed);
+        // NoiseGeneratorSettings holder plus the builder's retained default block; the
+        // holder's 26.4 record no longer contains that block. The seed remains separate.
+        // The 26.3 default block is retained separately because 26.4 removed it
+        // from NoiseGeneratorSettings. The craft seed is also passed directly;
+        // grid_world uses it for its per-mine layout RNG.
+        ChunkGenerator apply(HolderLookup.Provider provider, BiomeSource biomeSource, Holder<NoiseGeneratorSettings> holder, net.minecraft.world.level.block.state.BlockState defaultBlock, long craftSeed);
     }
 
     public static interface Processor<T>

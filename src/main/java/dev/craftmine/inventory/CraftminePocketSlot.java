@@ -25,7 +25,7 @@ import net.minecraft.world.item.ItemStack;
 
 public class CraftminePocketSlot extends Slot {
     public CraftminePocketSlot(Container container, int index, int x, int y) {
-        super(container, index, x, y);
+        super(container, index, x, y, Slot.Section.CONTAINER);
     }
 
     private boolean craftmine$rowUnlocked() {

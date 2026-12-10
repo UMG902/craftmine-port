@@ -30,7 +30,7 @@ import net.minecraft.resources.Identifier;
 import dev.craftmine.server.DimensionGenerator;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.Permissions;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.world.item.ItemStack;
 import dev.craftmine.item.component.WorldModifiers;
 import dev.craftmine.mines.SpecialMine;
@@ -62,7 +62,7 @@ public class LevelCommand {
 
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext buildContext) {
 		dispatcher.register(Commands.literal("level")
-			.requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+			.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
 			.then(Commands.literal("hub")
 				.executes(context -> teleportToHub(context.getSource())))
 			.then(Commands.literal("from")
@@ -71,16 +71,16 @@ public class LevelCommand {
 				.then(Commands.literal("effects")
 					.then(effectList(buildContext, 0, MAX_EFFECT_ARGS)))
 				.then(Commands.literal("mine")
-					.then(Commands.argument("mine", ResourceArgument.resource(buildContext, CraftmineRegistries.SPECIAL_MINE_KEY))
+					.then(Commands.argument("mine", ResourceArgument.resource(CraftmineRegistries.SPECIAL_MINE_KEY))
 						.executes(context -> fromMine(context.getSource(),
 							ResourceArgument.getResource(context, "mine", CraftmineRegistries.SPECIAL_MINE_KEY)))))));
 	}
 
 	/** Builds the recursive {@code effect0..effectN} argument tree of {@code /level from effects}. */
-	private static RequiredArgumentBuilder<CommandSourceStack, Holder.Reference<WorldEffect>> effectList(
+	private static RequiredArgumentBuilder<CommandSourceStack, Holder.Reference<?>> effectList(
 			CommandBuildContext buildContext, int index, int max) {
-		RequiredArgumentBuilder<CommandSourceStack, Holder.Reference<WorldEffect>> node =
-			Commands.argument("effect" + index, ResourceArgument.resource(buildContext, CraftmineRegistries.WORLD_EFFECT_KEY))
+		RequiredArgumentBuilder<CommandSourceStack, Holder.Reference<?>> node =
+			Commands.argument("effect" + index, ResourceArgument.resource(CraftmineRegistries.WORLD_EFFECT_KEY))
 				.executes(context -> fromEffectList(context, index));
 		return index == max ? node : node.then(effectList(buildContext, index + 1, max));
 	}

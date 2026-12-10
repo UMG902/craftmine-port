@@ -11,8 +11,8 @@
  *                           empty) item submit - fork position.
  *  FirstPersonHandsMixin   - first person: fire hands (0.7 scale) before each
  *                           held-item submit and after each bare-hand arm
- *                           render (fork had three sites; 26.3's split
- *                           renderer maps them onto these three hooks).
+ *                           submit (26.4 renamed the hand/arm methods to
+ *                           submitPlayerHand/submitPlayerArm).
  *  MultiPlayerGameModeMixin- the client fire pass-through: bare-handed
  *                           campfire players don't attack/progress-break FIRE
  *                           blocks (fork startDestroyBlock lambda guard).
@@ -97,8 +97,8 @@ public final class CraftmineCampfireClientMixins {
             }
         }
 
-        @Inject(method = "renderPlayerArm", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/FirstPersonHandsAndItemsRenderer;renderPlayerHand(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/world/entity/HumanoidArm;Lnet/minecraft/client/renderer/state/level/PlayerRenderState;)V", shift = At.Shift.AFTER))
-        private void craftmine$fireHandsBareArm(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int i, float f, float g, HumanoidArm humanoidArm, net.minecraft.client.renderer.state.level.PlayerRenderState playerRenderState, CallbackInfo ci) {
+        @Inject(method = "submitPlayerArm", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/FirstPersonHandsAndItemsRenderer;submitPlayerHand(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/world/entity/HumanoidArm;Lnet/minecraft/client/renderer/state/level/PlayerRenderState;)V", shift = At.Shift.AFTER))
+        private void craftmine$fireHandsBareArm(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int i, float f, float g, InteractionHand interactionHand, HumanoidArm humanoidArm, net.minecraft.client.renderer.state.level.PlayerRenderState playerRenderState, CallbackInfo ci) {
             if (playerRenderState.avatarRenderState != null
                 && ((dev.craftmine.duck.client.CraftmineAvatarRenderStateDuck)playerRenderState.avatarRenderState).craftmine$isCampfirePlayer()
                 && humanoidArm != HumanoidArm.LEFT) {

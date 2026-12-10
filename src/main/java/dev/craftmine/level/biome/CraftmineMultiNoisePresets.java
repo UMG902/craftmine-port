@@ -69,6 +69,11 @@ public final class CraftmineMultiNoisePresets {
         byNameMap().put(ENDISH.id(), ENDISH);
     }
 
+    /** Post-condition check used by CraftmineBootstrap's verification log. */
+    public static boolean isEndishRegistered() {
+        return byNameMap().containsKey(Identifier.withDefaultNamespace("endish"));
+    }
+
     /**
      * BY_NAME access by reflection. An accessor mixin cannot be used here: its
      * interface class cannot be loaded until the Preset target class loads

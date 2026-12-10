@@ -11,14 +11,14 @@
 package dev.craftmine.mixin;
 
 import com.google.common.collect.ImmutableMap;
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 import net.minecraft.world.entity.ai.behavior.GiveGiftToHero;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 public final class CraftmineTraitorMixins {
     private CraftmineTraitorMixins() {
@@ -26,9 +26,12 @@ public final class CraftmineTraitorMixins {
 
     @Mixin(VillagerProfession.class)
     public abstract static class VillagerProfessionMixin {
-        @Inject(method = "bootstrap(Lnet/minecraft/core/Registry;)Lnet/minecraft/world/entity/npc/villager/VillagerProfession;",
+        /* 26.4: bootstrap takes a WritableRegistry and returns void
+         * (26.3 was Registry-in, VillagerProfession-out). WritableRegistry
+         * extends Registry, so CraftmineTraitorVillager.register needs no change. */
+        @Inject(method = "bootstrap(Lnet/minecraft/core/WritableRegistry;)V",
             at = @At("RETURN"))
-        private static void craftmine$registerTraitor(Registry<VillagerProfession> registry, CallbackInfoReturnable<VillagerProfession> cir) {
+        private static void craftmine$registerTraitor(WritableRegistry<VillagerProfession> registry, CallbackInfo ci) {
             dev.craftmine.server.CraftmineTraitorVillager.register(registry);
         }
     }

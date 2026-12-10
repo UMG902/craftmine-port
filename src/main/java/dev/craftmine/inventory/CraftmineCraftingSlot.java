@@ -21,7 +21,7 @@ public class CraftmineCraftingSlot extends Slot implements CraftmineGateSlot {
     private boolean craftmine$unlockActive = true;
 
     public CraftmineCraftingSlot(Container container, int index, int x, int y, Player player) {
-        super(container, index, x, y);
+        super(container, index, x, y, Slot.Section.INPUT);
         this.craftmine$player = player;
     }
 

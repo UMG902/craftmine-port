@@ -4,42 +4,39 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 
 import net.minecraft.client.renderer.BindGroupLayouts;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.feature.ItemFeatureRenderer;
 import net.minecraft.resources.Identifier;
 
 /**
- * Pipelines for the Craftmine SkyWindows system (the 26.3 re-implementation
- * of the original 25w14craftmine snapshot's sky_block pass - see
+ * Pipeline for the Craftmine SkyWindows system (the 26.4 re-implementation of
+ * the original 25w14craftmine snapshot's sky_block pass - see
  * {@link SkyWindowRenderer} for the architecture).
  *
- * <p>Both pipelines here are registered from mod code because the snapshot
- * built its equivalents natively:</p>
+ * <p>The pipeline is compiled from mod code because the snapshot built its
+ * equivalent natively: {@code minecraft:pipeline/sky_block}, the window
+ * surface shader. An inner snippet built on
+ * {@link RenderPipelines#MATRICES_FOG_SNIPPET} (Projection +
+ * DynamicTransforms UBOs + fog), the snapshot's core/sky_block shader pair
+ * (Mojang's own assets, shipped unmodified by the snapshot jar and adapted to
+ * the 26.4 GLSL layout), the SAMPLER0_SAMPLER1_SAMPLER2 bind group (block
+ * atlas / vanilla sky target / enchanted glint), the BLOCK vertex format, quad
+ * topology and the default depth-stencil state (so window fragments
+ * depth-test against the terrain the main pass already left in the depth
+ * buffer: terrain in front occludes, the opaque window output overwrites
+ * what is behind). Opaque color target.</p>
  *
- * <ul>
- *   <li>{@link #SKY_BLOCK} - {@code minecraft:pipeline/sky_block}: the window
- *       surface shader. An inner snippet built on
- *       {@link RenderPipelines#MATRICES_FOG_SNIPPET} (Projection +
- *       DynamicTransforms UBOs + fog), the snapshot's core/sky_block shader
- *       pair (Mojang's own assets, shipped unmodified by the snapshot jar and
- *       adapted to the 26.3 GLSL layout), the SAMPLER0_SAMPLER1_SAMPLER2 bind
- *       group (block atlas / finished-frame copy / enchanted glint), the
- *       BLOCK vertex format, quad topology and the default depth-stencil
- *       state (reversed-Z ties pass, so coplanar window faces deterministically
- *       win over the wall faces behind them). Opaque color target.</li>
- *   <li>{@link #SKY_WINDOW_COPY} - {@code minecraft:pipeline/sky_window_copy}:
- *       a plain fullscreen color blit (vanilla core/screenquad +
- *       core/blit_screen, the same pair vanilla's own blit pipelines use)
- *       that snapshots the main color target into the aux copy before the
- *       window pass samples it. This copy is what makes the window sampling
- *       feedback-loop-free on every backend.</li>
- * </ul>
+ * <p>(The 26.3 port also had a {@code pipeline/sky_window_copy} fullscreen
+ * blit that snapshotted the main color target into an aux copy before the
+ * window pass sampled it, because back then the windows wrote and sampled
+ * main. On 26.4 the windows sample vanilla's dedicated sky target instead of
+ * main, so the copy pass and its pipeline were removed.)</p>
  *
- * <p>26.3 keeps both {@code RenderPipelines.MATRICES_FOG_SNIPPET} and
- * {@code RenderPipelines.register} private - the port's access widener opens
+ * <p>26.4 keeps {@code RenderPipelines.MATRICES_FOG_SNIPPET} and
+ * {@code RenderPipelines.compile} private - the port's access widener opens
  * them (same mechanism as the other widened internals).</p>
  */
 public final class SkyBlockPipelines {
@@ -51,11 +48,6 @@ public final class SkyBlockPipelines {
          */
         public static final RenderPipeline SKY_BLOCK;
 
-        /**
-         * Fullscreen color blit: main color target -> aux copy.
-         */
-        public static final RenderPipeline SKY_WINDOW_COPY;
-
         static {
                 RenderPipeline.Snippet snippet = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
                         .withVertexShader("core/sky_block")
@@ -65,21 +57,10 @@ public final class SkyBlockPipelines {
                         .withPrimitiveTopology(PrimitiveTopology.QUADS)
                         .withDepthStencilState(DepthStencilState.DEFAULT)
                         .buildSnippet();
-                SKY_BLOCK = RenderPipelines.register(
-                        RenderPipeline.builder(snippet)
+                SKY_BLOCK = RenderPipeline.builder(snippet)
                                 .withLocation(Identifier.withDefaultNamespace("pipeline/sky_block"))
                                 .withColorTargetState(ColorTargetState.DEFAULT)
-                                .build());
-
-                SKY_WINDOW_COPY = RenderPipelines.register(
-                        RenderPipeline.builder()
-                                .withLocation(Identifier.withDefaultNamespace("pipeline/sky_window_copy"))
-                                .withVertexShader("core/screenquad")
-                                .withFragmentShader("core/blit_screen")
-                                .withBindGroupLayout(BindGroupLayouts.IN_SAMPLER)
-                                .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-                                .withColorTargetState(ColorTargetState.DEFAULT)
-                                .build());
+                                .build();
         }
 
         private SkyBlockPipelines() {

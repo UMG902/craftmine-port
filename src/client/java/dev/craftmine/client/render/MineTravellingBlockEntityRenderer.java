@@ -65,8 +65,8 @@ public class MineTravellingBlockEntityRenderer
         state.beamScale = pulse;
         state.beamHeight = beamHeight;
         state.beamColor = block.isSpawning()
-            ? net.minecraft.world.item.DyeColor.LIGHT_BLUE.getTextureDiffuseColor()
-            : net.minecraft.world.item.DyeColor.BLUE.getTextureDiffuseColor();
+            ? DyeColors.rgb(net.minecraft.world.item.DyeColor.LIGHT_BLUE)
+            : DyeColors.rgb(net.minecraft.world.item.DyeColor.BLUE);
         state.animationTime = (float) Math.floorMod(level.getGameTime(), BEAM_CYCLE_TICKS) + partialTick;
         state.age = block.age() + partialTick;
         if (level instanceof ClientLevel clientLevel) {

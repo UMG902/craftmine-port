@@ -22,7 +22,6 @@
  */
 package dev.craftmine.mixin;
 
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
@@ -56,15 +55,17 @@ public abstract class HudMineCountdownMixin {
     @Shadow
     public abstract Font getFont();
 
+    // 26.4: extractOverlayMessage lost its DeltaTracker parameter - the tracker
+    // now travels on GuiGraphicsExtractor (graphics.deltaTracker()).
     @Inject(method = "extractOverlayMessage", at = @At("HEAD"), cancellable = true)
-    private void craftmine$extractMineEnterCountdown(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void craftmine$extractMineEnterCountdown(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         Integer seconds = craftmine$enterCountdownSeconds(this.overlayMessageString);
         if (seconds == null || this.overlayMessageTime <= 0) {
             return; // not the countdown: vanilla overlay rendering
         }
         ci.cancel();
 
-        float partialTick = deltaTracker.getGameTimeDeltaPartialTick(false);
+        float partialTick = graphics.deltaTracker().getGameTimeDeltaPartialTick(false);
         float remaining = (float) this.overlayMessageTime - partialTick;
         int alpha = (int) (remaining * 255.0f / 20.0f);
         if (alpha > 255) {

@@ -6,7 +6,9 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.core.Holder;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.ai.control.StandardLookControl;
 import net.minecraft.util.Mth;
 import net.minecraft.util.TimeUtil;
 import net.minecraft.world.Difficulty;
@@ -32,6 +34,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
+import java.util.List;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.storage.ValueInput;
@@ -90,7 +93,7 @@ public class PetBee extends AbstractPet implements NeutralMob {
         this.setPathfindingMalus(PathType.FIRE_IN_NEIGHBOR, -1.0F);
         this.setPathfindingMalus(PathType.WATER, -1.0F);
         this.setPathfindingMalus(PathType.WATER_BORDER, 16.0F);
-        this.setPathfindingMalus(PathType.COCOA, -1.0F);
+        this.setPathfindingMalus(PathType.AVOID_IN_AIR, -1.0F);
         this.setPathfindingMalus(PathType.FENCE, -1.0F);
     }
 
@@ -206,7 +209,7 @@ public class PetBee extends AbstractPet implements NeutralMob {
     }
 
     /** Vanilla-bee style: the bee turns its body, not its eyes. */
-    class BeeLookControl extends LookControl {
+    class BeeLookControl extends StandardLookControl {
         BeeLookControl() {
             super(PetBee.this);
         }
@@ -245,7 +248,7 @@ public class PetBee extends AbstractPet implements NeutralMob {
     }
 
     @Override
-    protected void checkFallDamage(double dy, boolean onGround, net.minecraft.world.level.block.state.BlockState state, BlockPos pos) {
+    protected void checkFallDamage(boolean onGround, net.minecraft.world.level.block.state.BlockState state, BlockPos pos) {
         // flyers don't take fall damage
     }
 
@@ -259,7 +262,7 @@ public class PetBee extends AbstractPet implements NeutralMob {
     }
 
     @Override
-    protected void jumpInLiquid(TagKey<Fluid> fluid) {
+    protected void jumpInLiquid(List<Holder<Fluid>> fluid) {
         this.setDeltaMovement(this.getDeltaMovement().add(0.0, 0.01, 0.0));
     }
 

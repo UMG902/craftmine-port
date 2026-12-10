@@ -12,7 +12,7 @@ import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -126,7 +126,10 @@ public class PlayerUnlocksScreen extends Screen implements ClientPlayerUnlocks.L
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         graphics.fillGradient(0, 0, this.width, this.height, -1072689136, -805306368);
     }
 
@@ -184,8 +187,11 @@ public class PlayerUnlocksScreen extends Screen implements ClientPlayerUnlocks.L
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
+        super.extractRenderState(graphics);
         int windowWidth = this.getWindowWidth();
         int windowHeight = this.getWindowHeight();
         int windowLeft = (this.width - windowWidth) / 2;
@@ -237,7 +243,7 @@ public class PlayerUnlocksScreen extends Screen implements ClientPlayerUnlocks.L
     }
 
     public void renderWindow(GuiGraphicsExtractor graphics, int windowLeft, int windowTop, int windowWidth, int windowHeight) {
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, WINDOW_LOCATION, windowLeft, windowTop, windowWidth, windowHeight);
+        graphics.blitSprite(GuiPipeline.TEXTURED, WINDOW_LOCATION, windowLeft, windowTop, windowWidth, windowHeight);
         if (this.tabs.size() > 1) {
             for (PlayerUnlocksTab tab : this.tabs.values()) {
                 tab.drawTab(graphics, windowLeft, windowTop, tab == this.selectedTab);

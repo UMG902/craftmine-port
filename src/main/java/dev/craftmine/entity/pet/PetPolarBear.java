@@ -132,8 +132,8 @@ public class PetPolarBear extends AbstractPet {
             }
             this.standAnimationLast = this.standAnimation;
             this.standAnimation = this.isStanding()
-                ? Mth.clamp(this.standAnimation + 1.0F, 0.0F, STAND_ANIMATION_TICKS)
-                : Mth.clamp(this.standAnimation - 1.0F, 0.0F, STAND_ANIMATION_TICKS);
+                ? Math.clamp(this.standAnimation + 1.0F, 0.0F, STAND_ANIMATION_TICKS)
+                : Math.clamp(this.standAnimation - 1.0F, 0.0F, STAND_ANIMATION_TICKS);
         }
         if (this.warningSoundCooldown > 0) {
             this.warningSoundCooldown--;

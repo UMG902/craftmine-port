@@ -95,7 +95,7 @@ public final class WorldEffects {
     public static final WorldEffect AMPLIFIED = WorldEffect.builder("amplified").modifyingWorldGen(worldGenBuilder -> worldGenBuilder.setNoiseGenerationBase(NoiseGeneratorSettings.AMPLIFIED)).inSet(WORLD_TYPE).withCustomIcon("amplified").unlockedAfter(FLOATING_ISLANDS_WORLD).unlockedBy(UnlockCondition.blockPlace((TriFunction<ServerLevel, BlockState, BlockPos, Boolean>)((TriFunction<ServerLevel, BlockState, BlockPos, Boolean>)(ServerLevel serverLevel, BlockState blockState, BlockPos blockPos) -> blockPos.getY() >= 100))).register();
     public static final WorldEffect CAVE_WORLD = WorldEffect.builder("cave_world").modifyingWorldGen(worldGenBuilder -> worldGenBuilder.setNoiseGenerationBase(NoiseGeneratorSettings.CAVES).withSpawnStrategy(MineSpawnStrategy.CAVE).changeDimensionType(CraftmineDimensionTypes::withAmbientLight)).withCustomIcon("cave_world").inSet(WORLD_TYPE).unlockedAfter(FLOATING_ISLANDS_WORLD).unlockedBy(UnlockCondition.blockBreak((TriFunction<ServerLevel, BlockState, BlockPos, Boolean>)((TriFunction<ServerLevel, BlockState, BlockPos, Boolean>)(ServerLevel serverLevel, BlockState blockState, BlockPos blockPos) -> blockPos.getY() < 0))).register();
     public static final WorldEffect SHATTERED_BLOCKS_WORLD = WorldEffect.builder("shattered_blocks_world").modifyingWorldGen(worldGenBuilder -> worldGenBuilder.changeNoiseGeneration(builder -> builder.noiseRouter(dev.craftmine.worldgen.ShatteredNoiseRouter.create(worldGenBuilder.registries().lookupOrThrow(Registries.DENSITY_FUNCTION), worldGenBuilder.registries().lookupOrThrow(Registries.NOISE), builder.noiseRouter())))).withCustomIcon("shattered_blocks").inSet(WORLD_TYPE).unlockedAfter(AMPLIFIED, CAVE_WORLD).unlockedBy(UnlockCondition.specialCompleted(true)).register();
-    public static final WorldEffect GRID_WORLD = WorldEffect.builder("grid_world").modifyingWorldGen(worldGenBuilder -> worldGenBuilder.withCustomChunkGenerator((provider, biomeSource, holder, craftSeed) -> {
+    public static final WorldEffect GRID_WORLD = WorldEffect.builder("grid_world").modifyingWorldGen(worldGenBuilder -> worldGenBuilder.withCustomChunkGenerator((provider, biomeSource, holder, defaultBlock, craftSeed) -> {
         // Task 38 (fork fcd.h 1:1): the fork seeded the layout RNG with the
         // NoiseGeneratorSettings' seed field (set to the WorldGenBuilder's identity
         // hash at craft time and read back via ekz.p()); the port receives the same
@@ -107,7 +107,7 @@ public final class WorldEffects {
         int n = 2 << randomSource.nextInt(3);
         int n2 = randomSource.nextIntBetweenInclusive(1, Math.min(n - 1, 3));
         int n3 = randomSource.nextIntBetweenInclusive(0, 64);
-        return new GridChunkGenerator(biomeSource, holder, n, n2, n3, true);
+        return new GridChunkGenerator(biomeSource, holder, defaultBlock, n, n2, n3, true);
     })).withCustomIcon("grid_world").inSet(WORLD_TYPE).unlockedAfter(SHATTERED_BLOCKS_WORLD).unlockedBy(UnlockCondition.specialCompleted(true)).register();
     public static final WorldEffect DARK_CAVE_WORLD = WorldEffect.builder("dark_cave_world").modifyingWorldGen(worldGenBuilder -> worldGenBuilder.setNoiseGenerationBase(NoiseGeneratorSettings.CAVES).withSpawnStrategy(MineSpawnStrategy.CAVE)).withCustomIcon("dark_cave_world").inSet(WORLD_TYPE).unlockedAfter(GRID_WORLD).unlockedBy(UnlockCondition.specialCompleted(true)).register();
     
@@ -310,7 +310,7 @@ public static final Style CHALLENGE_STYLE = Style.EMPTY.withColor(ChatFormatting
         // dimension type default clock.
         CraftmineTime.setDayTime(serverLevel, 18000L);
         CraftmineServerHooks.theGame().getGameRules().set(GameRules.ADVANCE_TIME, false, CraftmineServerHooks.theGame().server());
-    }).onMineLeave(serverLevel -> CraftmineServerHooks.theGame().getGameRules().set(GameRules.ADVANCE_TIME, true, CraftmineServerHooks.theGame().server())).modifyingWorldGen(worldGenBuilder -> worldGenBuilder.withCustomChunkGenerator((provider, biomeSource, holder, craftSeed) -> {
+    }).onMineLeave(serverLevel -> CraftmineServerHooks.theGame().getGameRules().set(GameRules.ADVANCE_TIME, true, CraftmineServerHooks.theGame().server())).modifyingWorldGen(worldGenBuilder -> worldGenBuilder.withCustomChunkGenerator((provider, biomeSource, holder, defaultBlock, craftSeed) -> {
         HolderGetter<Biome> holderGetter = provider.lookupOrThrow(Registries.BIOME);
         FlatLevelGeneratorSettings flatLevelGeneratorSettings = new FlatLevelGeneratorSettings(Optional.of(HolderSet.direct(new Holder[0])), holderGetter.getOrThrow(Biomes.THE_VOID), List.of());
         flatLevelGeneratorSettings.getLayersInfo().add(new FlatLayerInfo(1, Blocks.AIR));

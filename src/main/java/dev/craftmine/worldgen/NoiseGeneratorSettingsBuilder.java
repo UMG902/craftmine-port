@@ -1,6 +1,8 @@
 /*
  * Ported from 25w14craftmine (NoiseGeneratorSettings.Builder + salt field).
- * Adapted to the 26.3 NoiseGeneratorSettings record component set.
+ * Adapted to the 26.4 NoiseGeneratorSettings record component set. The former
+ * defaultBlock component is represented by replacing the old base-stone leaves
+ * in the material-rule tree.
  */
 package dev.craftmine.worldgen;
 
@@ -8,6 +10,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.UnaryOperator;
 import net.minecraft.core.Holder;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.material.rule.BlockRule;
+import net.minecraft.world.level.levelgen.material.rule.ConditionRule;
+import net.minecraft.world.level.levelgen.material.rule.OreVeinRule;
+import net.minecraft.world.level.levelgen.material.rule.SequenceRule;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.material.rule.MaterialRule;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
@@ -32,7 +39,10 @@ public class NoiseGeneratorSettingsBuilder {
 
     public NoiseGeneratorSettingsBuilder(NoiseGeneratorSettings settings) {
         this.noiseSettings = settings.noiseSettings();
-        this.defaultBlock = settings.defaultBlock();
+        // 26.4 removed the explicit defaultBlock record component. All base
+        // presets used by CraftMine (overworld, caves, amplified, floating
+        // islands) used stone as their default underground material in 26.3.
+        this.defaultBlock = Blocks.STONE.defaultBlockState();
         this.defaultFluid = settings.defaultFluid();
         this.noiseRouter = settings.noiseRouter();
         this.materialRule = settings.materialRule();
@@ -52,6 +62,11 @@ public class NoiseGeneratorSettingsBuilder {
     public NoiseGeneratorSettingsBuilder defaultBlock(BlockState blockState) {
         this.defaultBlock = blockState;
         return this;
+    }
+
+    /** The 26.3 default block, retained as a builder value for generators that need it. */
+    public BlockState defaultBlock() {
+        return this.defaultBlock;
     }
 
     public NoiseGeneratorSettingsBuilder defaultFluid(BlockState blockState) {
@@ -124,8 +139,43 @@ public class NoiseGeneratorSettingsBuilder {
     }
 
     public NoiseGeneratorSettings create() {
-        return new NoiseGeneratorSettings(this.noiseSettings, this.defaultBlock, this.defaultFluid,
-            this.noiseRouter, this.materialRule, this.spawnTarget, this.seaLevel,
+        MaterialRule rule = replaceBaseStone(this.materialRule.value(), Blocks.STONE.defaultBlockState(), this.defaultBlock);
+        return new NoiseGeneratorSettings(this.noiseSettings, this.defaultFluid,
+            this.noiseRouter, Holder.direct(rule), this.spawnTarget, this.seaLevel,
             this.disableMobGeneration, this.aquifers, this.useLegacyRandomSource, this.debugFunctions);
+    }
+
+    /**
+     * In 26.3 the terrain pipeline received defaultBlock separately. In
+     * 26.4 that choice is expressed by the material-rule tree instead. Replace
+     * only base-stone outputs, leaving biome surfaces, ores and other materials
+     * intact. These rule records are the public 26.4 material-rule shapes.
+     */
+    private static MaterialRule replaceBaseStone(MaterialRule rule, BlockState from, BlockState to) {
+        if (from.equals(to)) {
+            return rule;
+        }
+        if (rule instanceof MaterialRule.HolderHolder holderHolder) {
+            MaterialRule inner = holderHolder.holder().value();
+            MaterialRule mapped = replaceBaseStone(inner, from, to);
+            return mapped == inner ? rule : new MaterialRule.HolderHolder(Holder.direct(mapped));
+        }
+        if (rule instanceof SequenceRule sequenceRule) {
+            List<MaterialRule> mapped = sequenceRule.sequence().stream()
+                .map(child -> replaceBaseStone(child, from, to)).toList();
+            return mapped.equals(sequenceRule.sequence()) ? rule : new SequenceRule(mapped);
+        }
+        if (rule instanceof ConditionRule conditionRule) {
+            MaterialRule mapped = replaceBaseStone(conditionRule.thenRun(), from, to);
+            return mapped == conditionRule.thenRun() ? rule : new ConditionRule(conditionRule.ifTrue(), mapped);
+        }
+        if (rule instanceof BlockRule blockRule && from.equals(blockRule.resultState())) {
+            return new BlockRule(to);
+        }
+        if (rule instanceof OreVeinRule oreVeinRule && from.equals(oreVeinRule.fillerBlock())) {
+            return new OreVeinRule(oreVeinRule.oreBlock(), oreVeinRule.rawOreBlock(), to,
+                oreVeinRule.rawOreChance(), oreVeinRule.density(), oreVeinRule.richness(), oreVeinRule.fillerGap());
+        }
+        return rule;
     }
 }

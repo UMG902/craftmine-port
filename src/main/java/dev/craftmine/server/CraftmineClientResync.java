@@ -162,7 +162,7 @@ public final class CraftmineClientResync {
         }
     }
 
-    private static void reset() {
+    public static void reset() {
         ACTIVE = false;
         STALE.clear();
         SWITCHED.clear();

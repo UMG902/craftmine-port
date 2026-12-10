@@ -1,8 +1,6 @@
 package dev.craftmine.mixin;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.SpriteIconButton;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import dev.craftmine.client.screen.PlayerUnlocksScreen;
@@ -42,29 +40,6 @@ public abstract class InventoryScreenMixin {
 
     @Unique
     private static final Identifier craftmine$INVENTORY_NO_CRAFTING = Identifier.withDefaultNamespace("textures/gui/container/inventory_no_crafting.png");
-
-    @Unique
-    private SpriteIconButton craftmine$unlocksButton;
-
-    @Inject(method = "init", at = @At("TAIL"))
-    private void craftmine$addUnlocksButton(CallbackInfo ci) {
-        InventoryScreen screen = (InventoryScreen) (Object) this;
-        ScreenAccessor screenAccessor = (ScreenAccessor) screen;
-        Minecraft minecraft = screenAccessor.craftmine$minecraft();
-        this.craftmine$unlocksButton = SpriteIconButton.builder(
-                PlayerUnlocksScreen.TITLE,
-                button -> minecraft.gui.setScreen(new PlayerUnlocksScreen(
-                    ((CraftmineClientUnlocksDuck) minecraft.player.connection).craftmine$getUnlocks(), screen)),
-                true)
-            .sprite(Identifier.withDefaultNamespace("icon/player_unlocks"), 24, 24)
-            .size(24, 24)
-            .tooltip(PlayerUnlocksScreen.TITLE)
-            .build();
-        AbstractContainerScreenAccessor containerAccessor = (AbstractContainerScreenAccessor) screen;
-        this.craftmine$unlocksButton.setX(containerAccessor.craftmine$leftPos() + containerAccessor.craftmine$imageWidth());
-        this.craftmine$unlocksButton.setY(containerAccessor.craftmine$topPos() - 22);
-        screenAccessor.craftmine$addRenderableWidget(this.craftmine$unlocksButton);
-    }
 
     /**
      * Task 31: the background texture follows the unlock state exactly like
@@ -123,7 +98,7 @@ public abstract class InventoryScreenMixin {
      * title is already Component.translatable("container.crafting").
      */
     @Inject(method = "extractLabels", at = @At("HEAD"), cancellable = true)
-    private void craftmine$lockedNoTitle(GuiGraphicsExtractor graphics, int mouseX, int mouseY, CallbackInfo ci) {
+    private void craftmine$lockedNoTitle(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null) {
             return;

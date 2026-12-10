@@ -9,10 +9,11 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 
 import java.util.Optional;
@@ -25,9 +26,9 @@ import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.GlobalSettingsUniform;
 import net.minecraft.client.renderer.Projection;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.state.WindowRenderState;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 
@@ -92,8 +93,7 @@ import org.slf4j.LoggerFactory;
 public final class TitleRain {
     private static final Logger LOGGER = LoggerFactory.getLogger("craftmine/title");
 
-    public static final RenderPipeline TITLE_RAIN = RenderPipelines.register(
-            RenderPipeline.builder()
+    public static final RenderPipeline TITLE_RAIN = RenderPipeline.builder()
                     .withBindGroupLayout(BindGroupLayouts.PROJECTION)
                     .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
                     // The rain shader reads GameTime + ScreenSize from the Globals
@@ -111,7 +111,7 @@ public final class TitleRain {
                     // so without this the whole quad is culled (black title).
                     .withCull(false)
                     .withPrimitiveTopology(PrimitiveTopology.QUADS)
-                    .build());
+                    .build();
 
     /** The snapshot's glyph sheet (served by the craftmine/snapshot asset pack). */
     private static final Identifier CODE_SHEET = Identifier.withDefaultNamespace("textures/font/code.png");
@@ -186,8 +186,7 @@ public final class TitleRain {
         // Resolve texture + compiled pipeline BEFORE opening the pass (first
         // touches upload GPU data / trigger shader compilation, which is
         // illegal inside an open render pass).
-        AbstractTexture codeSheet = minecraft.getTextureManager().getTexture(CODE_SHEET);
-        RenderSystem.getCompiledPipeline(TITLE_RAIN);
+        TextureHandle codeSheet = minecraft.getTextureManager().getTexture(CODE_SHEET);
 
         // Mirror CubeMap.render: a REAL perspective projection every frame.
         // Never rely on the ambient projection slice (null on the first title
@@ -244,16 +243,25 @@ public final class TitleRain {
         // the rain over the previous screen's last frame, which flashed gray during
         // the join-world/mine-entry transitions. Vanilla's cubemap pass skips the
         // clear only because the panorama is opaque.
+        RenderPassLayout layout = RenderPassLayout.simple(
+                "Craftmine title rain", colorTextureView.texture().getFormat(), depthTextureView.texture().getFormat());
         RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
-                .createRenderPass(() -> "Craftmine title rain", colorTextureView, Optional.of(CLEAR_BLACK), depthTextureView, OptionalDouble.empty());
+                .createRenderPass(() -> "Craftmine title rain", layout, colorTextureView, Optional.of(CLEAR_BLACK), depthTextureView, OptionalDouble.empty());
         try {
             renderPass.pushDebugGroup(() -> "Craftmine title rain");
-            renderPass.setPipeline(RenderSystem.getCompiledPipeline(TITLE_RAIN));
+            // skip (instead of throwing) if the pipeline cache was released
+            // during shutdown and a stray frame still renders the rain
+            var compiled = RenderSystem.getCompiledPipelineNullable(TITLE_RAIN, renderPass.activeSubpass());
+            if (compiled == null) {
+                renderPass.popDebugGroup();
+                return;
+            }
+            renderPass.setPipeline(compiled);
             RenderSystem.bindDefaultUniforms(renderPass);
             renderPass.setVertexBuffer(0, vertexBuffer.slice());
             renderPass.setIndexBuffer(indices, indexBuffer.type());
             renderPass.setUniform("DynamicTransforms", transform);
-            renderPass.setUniform("Sampler0", codeSheet.getTextureView(), codeSheet.getSampler());
+            renderPass.setUniform("Sampler0", codeSheet.textureView(), codeSheet.sampler());
             renderPass.drawIndexed(6, 1, 0, 0, 0);
             renderPass.popDebugGroup();
         } finally {

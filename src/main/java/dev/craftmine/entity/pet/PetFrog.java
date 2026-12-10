@@ -23,6 +23,7 @@ import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.AnimationState;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.ai.control.StandardLookControl;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
@@ -92,7 +93,7 @@ public class PetFrog extends AbstractPet {
         super(type, level);
         this.lookControl = new FrogLookControl();
         this.setPathfindingMalus(PathType.WATER, 4.0F);
-        this.setPathfindingMalus(PathType.TRAPDOOR, -1.0F);
+        this.setPathfindingMalus(PathType.DROP_DOWN, -1.0F);
         this.moveControl = new SmoothSwimmingMoveControl(this, 85, 10, 0.02F, 0.1F, true);
     }
 
@@ -323,7 +324,7 @@ public class PetFrog extends AbstractPet {
     // ------------------------------------------------------------------
 
     /** Freezes head pitch while the tongue is out. */
-    class FrogLookControl extends LookControl {
+    class FrogLookControl extends StandardLookControl {
         FrogLookControl() {
             super(PetFrog.this);
         }

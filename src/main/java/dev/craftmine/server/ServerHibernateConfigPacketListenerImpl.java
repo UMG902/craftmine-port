@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.DisconnectionDetails;
 import net.minecraft.network.PacketSendListener;
 import net.minecraft.network.protocol.common.ClientboundDisconnectPacket;
@@ -47,6 +48,16 @@ public class ServerHibernateConfigPacketListenerImpl
     @Override
     public void handleConfigurationFinished(ServerboundFinishConfigurationPacket packet) {
         LOGGER.warn("Unexpected packet {}", packet.type());
+    }
+
+    /**
+     * 26.4 made this an abstract Handler method. While hibernating the
+     * connection is frozen by design: swallow the error instead of letting
+     * the base impl kick the player during the mine transition.
+     */
+    @Override
+    public void onPacketError(Packet<?> packet, Exception exception) {
+        LOGGER.warn("Error while hibernating connection, ignoring packet {}: {}", packet.type(), exception.toString());
     }
 
     @Override

@@ -38,6 +38,15 @@ public final class CraftmineRegistries {
         return ResourceKey.createRegistryKey(Identifier.withDefaultNamespace(name));
     }
 
+    /** True for the 5 root-registry ids craftmine adds (all in the minecraft namespace). */
+    public static boolean isCraftmineRootRegistryId(Identifier id) {
+        return id.getNamespace().equals("minecraft") && (id.getPath().equals("player_unlock")
+            || id.getPath().equals("world_effect")
+            || id.getPath().equals("world_effect_set")
+            || id.getPath().equals("special_mine")
+            || id.getPath().equals("mine_event_type"));
+    }
+
     public static void bootstrapWorldEffects() {
         WorldEffects.bootstrap(WORLD_EFFECT);
         WorldEffects.sets(WORLD_EFFECT_SET);

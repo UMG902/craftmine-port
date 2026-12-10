@@ -1,6 +1,6 @@
 /*
  * Ported from 25w14craftmine. Generates the hub world out of hub structure templates.
- * Remapped to 26.3: buildTerrain, no carvers/surface hooks, template manager accessor.
+ * Updated for 26.4: buildTerrain signature and template-manager access.
  */
 package dev.craftmine.worldgen;
 
@@ -19,10 +19,9 @@ import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.levelgen.RandomSupport;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
-import net.minecraft.world.level.NoiseColumn;
+import net.minecraft.world.level.levelgen.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.FixedBiomeSource;
 import net.minecraft.world.level.block.Blocks;
@@ -104,7 +103,7 @@ extends ChunkGenerator {
     }
 
     @Override
-    public CompletableFuture<ChunkAccess> buildTerrain(ChunkAccess chunkAccess, Blender blender, RandomState randomState, StructureManager structureManager, BiomeManager biomeManager, WorldGenRegion worldGenRegion, java.util.Set<Holder<Biome>> set) {
+    public CompletableFuture<ChunkAccess> buildTerrain(ChunkAccess chunkAccess, Blender blender, RandomState randomState, StructureManager structureManager, WorldGenRegion worldGenRegion, java.util.Set<Holder<Biome>> set) {
         return CompletableFuture.completedFuture(chunkAccess);
     }
 
@@ -118,17 +117,13 @@ extends ChunkGenerator {
         return 0;
     }
 
-    @Override
-    public int getBaseHeight(int n, int n2, Heightmap.Types types, LevelHeightAccessor levelHeightAccessor, RandomState randomState) {
-        return 0;
-    }
-
+    // 26.4 removed ChunkGenerator.getBaseHeight; height queries go through getBaseColumn.
     @Override
     public NoiseColumn getBaseColumn(int n, int n2, LevelHeightAccessor levelHeightAccessor, RandomState randomState) {
-        return new NoiseColumn(0, new BlockState[0]);
+        return new NoiseColumn(this.getMinY(), this.getGenDepth());
     }
 
     @Override
-    public void addDebugScreenInfo(List<String> list, RandomState randomState, BlockPos blockPos, net.minecraft.world.level.levelgen.densityfunction.SamplerContext samplerContext) {
+    public void addDebugScreenInfo(java.util.function.BiConsumer<String, String> output, RandomState randomState, BlockPos blockPos, net.minecraft.world.level.levelgen.densityfunction.SamplerContext samplerContext) {
     }
 }

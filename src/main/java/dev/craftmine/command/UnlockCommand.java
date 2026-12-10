@@ -9,7 +9,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.ResourceArgument;
 import net.minecraft.core.Holder;
-import net.minecraft.server.permissions.Permissions;
+import net.minecraft.commands.CommandPermissionLevels;
 import dev.craftmine.unlock.PlayerUnlock;
 
 /**
@@ -22,8 +22,8 @@ public class UnlockCommand {
 
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext buildContext) {
 		dispatcher.register(Commands.literal("unlock")
-			.requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
-			.then(Commands.argument("unlock", ResourceArgument.resource(buildContext, CraftmineRegistries.PLAYER_UNLOCK_KEY))
+			.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+			.then(Commands.argument("unlock", ResourceArgument.resource(CraftmineRegistries.PLAYER_UNLOCK_KEY))
 				.executes(context -> unlock(context.getSource(),
 					ResourceArgument.getResource(context, "unlock", CraftmineRegistries.PLAYER_UNLOCK_KEY)))));
 	}

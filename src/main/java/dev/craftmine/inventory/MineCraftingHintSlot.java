@@ -14,7 +14,7 @@ public class MineCraftingHintSlot extends Slot {
     private final MineCraftingMenu menu;
 
     public MineCraftingHintSlot(Container container, int index, int x, int y, MineCraftingMenu menu) {
-        super(container, index, x, y);
+        super(container, index, x, y, Slot.Section.CONTAINER);
         this.menu = menu;
     }
 

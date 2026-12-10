@@ -59,11 +59,11 @@ public abstract class PlayerAirJumpMixin {
 
     /**
      * Vanilla jump block: "if onGround, jump". The snapshot widens it to
-     * "if onGround or H()". Only the third onGround() call in aiStep (the one that
-     * gates the jump) is changed.
+     * "if onGround or H()". In 26.4 the fluid-threshold check was removed from this method, making
+     * the jump-gating onGround() call ordinal 1.
      */
     @ModifyExpressionValue(method = "aiStep", at = @At(value = "INVOKE",
-        target = "Lnet/minecraft/world/entity/LivingEntity;onGround()Z", ordinal = 2))
+        target = "Lnet/minecraft/world/entity/LivingEntity;onGround()Z", ordinal = 1))
     private boolean craftmine$airJumpAllowed(boolean original) {
         LivingEntity self = (LivingEntity) (Object) this;
         if (original || !(self instanceof Player)) {

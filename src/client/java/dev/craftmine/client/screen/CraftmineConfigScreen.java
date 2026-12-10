@@ -55,8 +55,11 @@ public class CraftmineConfigScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
+        super.extractRenderState(graphics);
         int centerX = this.width / 2;
         graphics.text(this.font, this.title, centerX - this.font.width(this.title) / 2, this.firstRowY() - 28, 0xFFFFFFFF, true);
         int y = this.firstRowY() + CraftmineConfig.SWITCH_KEYS.size() * ROW_HEIGHT + 40;

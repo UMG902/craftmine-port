@@ -4,8 +4,8 @@
  *
  * Fork call site: the animal's feed method fired onFedAnimal in BOTH
  * successful feeding branches (love mode + baby age-up), guarded by
- * player instanceof ServerPlayer. 26.3 keeps those branches in
- * Animal.mobInteract (setInLove / ageUp) - hook right before each.
+ * player instanceof ServerPlayer. 26.4 keeps those branches in
+ * Animal.mobInteract (setInLove / AgeableMob.ageUp) - hook right before each.
  * This is how PIGLINS (golden carrot on a pig) and similar food-feeding
  * conditions fired.
  */
@@ -32,6 +32,9 @@ public abstract class AnimalMixin {
         }
     }
 
+    // 26.4: javac emits this call with receiver type Animal (ageUp is
+    // inherited from AgeableMob but invoked on `this`), so the constant-pool
+    // owner is Animal, not AgeableMob.
     @Inject(method = "mobInteract", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/animal/Animal;ageUp(IZ)V", shift = At.Shift.BEFORE))
     private void craftmine$onFedAnimalAgeUp(Player player, InteractionHand interactionHand, CallbackInfoReturnable cir) {
         if (player instanceof ServerPlayer serverPlayer) {

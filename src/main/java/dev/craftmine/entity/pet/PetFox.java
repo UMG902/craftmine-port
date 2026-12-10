@@ -15,6 +15,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.ai.control.StandardLookControl;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -196,7 +197,7 @@ public class PetFox extends AbstractPet {
     // ------------------------------------------------------------------
 
     /** The fox keeps its head level unless it is sneaking around. */
-    class FoxLookControl extends LookControl {
+    class FoxLookControl extends StandardLookControl {
         FoxLookControl() {
             super(PetFox.this);
         }

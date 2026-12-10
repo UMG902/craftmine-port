@@ -14,7 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import dev.craftmine.worldgen.PlaceTemplateFeature;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
@@ -111,9 +111,9 @@ public final class CraftmineContent {
     public static final Block MINE_REVISITOR = registerBlock("mine_revisitor", MineRevisitorBlock::new,
         BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).lightLevel(blockState -> 15).strength(-1.0f, 3600000.0f).pushReaction(PushReaction.IMMOVEABLE));
     public static final Block MINE_CRAFTER = registerBlock("mine_crafter", MineCrafterBlock::new,
-        BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).instrument(net.minecraft.world.level.block.state.properties.NoteBlockInstrument.BASS).sound(SoundType.WOOD).strength(-1.0f));
+        BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).instrument(net.minecraft.world.level.block.state.properties.NoteBlockInstrument.BASS).sound(BlockSoundSets.WOOD).strength(-1.0f));
     public static final Block DIMENSION_CONTROL = registerBlock("dimension_control", DimensionControlBlock::new,
-        BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).instrument(net.minecraft.world.level.block.state.properties.NoteBlockInstrument.BANJO).strength(2.5f).sound(SoundType.WOOD));
+        BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).instrument(net.minecraft.world.level.block.state.properties.NoteBlockInstrument.BANJO).strength(2.5f).sound(BlockSoundSets.WOOD));
     public static final Block SKY = registerBlock("sky", SkyWindowBlock::new,
         BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).lightLevel(blockState -> 15).strength(-1.0f, 3600000.0f).noLootTable().pushReaction(PushReaction.IMMOVEABLE));
     public static final Block SHIMMERING_DOOR = registerBlock("shimmering_door",

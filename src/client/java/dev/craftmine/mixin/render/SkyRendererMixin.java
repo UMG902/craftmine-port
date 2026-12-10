@@ -16,7 +16,6 @@
  */
 package dev.craftmine.mixin.render;
 
-import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
@@ -26,21 +25,18 @@ import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.textures.GpuTextureView;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-import java.util.OptionalDouble;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SkyRenderer;
 import net.minecraft.client.renderer.state.level.SkyRenderState;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.resources.model.sprite.AtlasManager;
 import net.minecraft.resources.Identifier;
@@ -50,10 +46,7 @@ import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
-import org.joml.Vector4fc;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -78,10 +71,6 @@ public abstract class SkyRendererMixin {
             throw new IllegalStateException("SkyPipelines failed to initialize");
         }
     }
-
-    @Shadow
-    @Final
-    private RenderTarget renderTarget;
 
     @Unique
     private static final Identifier craftmine$PANORAMA_BASE = Identifier.withDefaultNamespace("textures/environment/skynorama/panorama");
@@ -115,7 +104,7 @@ public abstract class SkyRendererMixin {
     private GpuBuffer craftmine$blackSkyBuffer;
 
     @Inject(method = "<init>", at = @At("TAIL"))
-    private void craftmine$init(TextureManager textureManager, AtlasManager atlasManager, RenderTarget renderTarget, CallbackInfo ci) {
+    private void craftmine$init(TextureManager textureManager, AtlasManager atlasManager, CallbackInfo ci) {
         this.craftmine$panoramaBuffer = craftmine$buildPanoramaBuffer();
         this.craftmine$codeSkyBuffer = craftmine$buildCodeSky();
         // Size 90: every face sits inside the WORST-case projection far plane
@@ -150,7 +139,7 @@ public abstract class SkyRendererMixin {
     }
 
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
-    private void craftmine$renderCustomSky(GpuBufferSlice fogSlice, SkyRenderState skyRenderState, CallbackInfo ci) {
+    private void craftmine$renderCustomSky(SkyRenderState skyRenderState, RenderPass renderPass, Vector4f fogColor, CallbackInfo ci) {
         if (Boolean.getBoolean("craftmine.vanillaSky")) {
             return;
         }
@@ -167,72 +156,37 @@ public abstract class SkyRendererMixin {
         }
         ci.cancel();
 
-        // Task 27 - the "nothing" sky: the fork's sky pass skips ALL sky
-        // content (no disc, no celestial bodies, no sunrise) when its sky
-        // optional is empty. 26.3 runs the sky pass BEFORE opaque terrain
-        // (clear pass -> sky pass -> main pass, confirmed in the 26.3
-        // LevelRenderer decompile AND empirically: terrain draws over the
-        // code-rain walls in the user's screenshots), so the black box is a
-        // plain background paint with NO depth state (see SkyPipelines
-        // SKY_BLACK) - the old LEQUAL/no-write state could never pass the
-        // 0.0 (reversed-Z far) depth clear, which is the other reason the
-        // box never showed. Terrain, drawn later, simply covers it.
+        // 26.4 passes the active render pass into SkyRenderer.render. Draw into
+        // that pass directly; nested passes against the same target are no
+        // longer supported by the renderer API.
         if (sky instanceof DimensionSpecialEffects.NothingSky) {
-            // 1x1 opaque white mod texture; the cube's opaque BLACK vertex
-            // color multiplies it to solid black (alpha 1 keeps the blend
-            // fully covering).
-            AbstractTexture whiteTexture = Minecraft.getInstance().getTextureManager()
+            TextureHandle whiteTexture = Minecraft.getInstance().getTextureManager()
                 .getTexture(Identifier.withDefaultNamespace("textures/misc/craftmine_white.png"));
-            com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline compiledBlack =
-                RenderSystem.getCompiledPipeline(SkyPipelines.SKY_BLACK);
-
-            RenderSystem.setShaderFog(fogSlice);
-            GpuTextureView colorTextureView = this.renderTarget.getColorTextureView();
-            GpuTextureView depthTextureView = this.renderTarget.getDepthTextureView();
-            RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
-                .createRenderPass(() -> "Craftmine black sky", colorTextureView, Optional.empty(), depthTextureView, OptionalDouble.empty());
-            RenderSystem.bindDefaultUniforms(renderPass);
-            try {
-                RenderSystem.AutoStorageIndexBuffer indexBuffer = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
-                GpuBuffer indices = indexBuffer.getBuffer(36);
-                GpuBufferSlice transform = craftmine$skyTransform(BLACK_SKY_HALF_EXTENT * SQRT3);
-                renderPass.pushDebugGroup(() -> "Craftmine black sky");
-                renderPass.setPipeline(compiledBlack);
-                RenderSystem.bindDefaultUniforms(renderPass);
-                renderPass.setUniform("DynamicTransforms", transform);
-                renderPass.setUniform("Sampler0", whiteTexture.getTextureView(), whiteTexture.getSampler());
-                renderPass.setVertexBuffer(0, this.craftmine$blackSkyBuffer.slice());
-                renderPass.setIndexBuffer(indices, indexBuffer.type());
-                renderPass.drawIndexed(36, 1, 0, 0, 0);
-                renderPass.popDebugGroup();
-            } finally {
-                renderPass.close();
+            var compiledBlack = RenderSystem.getCompiledPipelineNullable(SkyPipelines.SKY_BLACK, renderPass.activeSubpass());
+            if (compiledBlack == null) {
+                return; // pipeline cache released during teardown
             }
+            RenderSystem.bindDefaultUniforms(renderPass);
+            RenderSystem.AutoStorageIndexBuffer indexBuffer = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
+            GpuBuffer indices = indexBuffer.getBuffer(36);
+            GpuBufferSlice transform = craftmine$skyTransform(BLACK_SKY_HALF_EXTENT * SQRT3);
+            renderPass.pushDebugGroup(() -> "Craftmine black sky");
+            renderPass.setPipeline(compiledBlack);
+            renderPass.setUniform("DynamicTransforms", transform);
+            renderPass.setUniform("Sampler0", whiteTexture.textureView(), whiteTexture.sampler());
+            renderPass.setVertexBuffer(0, this.craftmine$blackSkyBuffer.slice());
+            renderPass.setIndexBuffer(indices, indexBuffer.type());
+            renderPass.drawIndexed(36, 1, 0, 0, 0);
+            renderPass.popDebugGroup();
             return;
         }
 
-        // Resolve ALL textures BEFORE opening the render pass: first-time loads
-        // upload GPU data, which is illegal inside an open render pass (the
-        // reference implementation preloads its textures in <init> for the
-        // same reason).
-        AbstractTexture skyTexture = null;
-        List<AbstractTexture> panoramaTextures = List.of();
+        // Resolve textures before drawing; TextureManager now exposes stable
+        // TextureHandle objects rather than mutable AbstractTexture instances.
+        TextureHandle skyTexture = null;
+        List<TextureHandle> panoramaTextures = List.of();
         if (sky instanceof DimensionSpecialEffects.CubeSky cubeSky) {
             Identifier textureLocation = cubeSky.textureId().withPath(path -> "textures/" + path + ".png");
-            // Task 52 - "Bad Idea" (textureId atlas/blocks): that id collides
-            // with the TextureManager registration path of the LIVE stitched
-            // block atlas, so this sky rendered 26.3's runtime atlas - a
-            // different sprite set and layout than the snapshot's ("miles
-            // worse"). The snapshot's atlas was never shipped (stitching is
-            // runtime-only, exists solely in VRAM), so no resource trick can
-            // reproduce it (atlas jsons only ADD sources; 26.3's texture dirs
-            // hold ~300 more sprites than the snapshot's). Fix: bind the
-            // F3+S-dumped snapshot sheet instead - the exact 1024x512 image
-            // (1900 sprites) the snapshot's own client had stitched, captured
-            // from the real 25w14craftmine client. Animated sprites (water,
-            // lava, fire, portal) are frozen mid-frame by definition of a
-            // static dump; the sprite-position txt cannot restore animation
-            // (it stores coordinates only). All other cube skies unaffected.
             if (textureLocation.equals(Identifier.withDefaultNamespace("textures/atlas/blocks.png"))) {
                 textureLocation = Identifier.withDefaultNamespace("textures/environment/atlas_sky.png");
             }
@@ -241,64 +195,28 @@ public abstract class SkyRendererMixin {
             skyTexture = Minecraft.getInstance().getTextureManager().getTexture(Identifier.withDefaultNamespace("textures/font/code.png"));
         } else if (sky instanceof DimensionSpecialEffects.Panorama) {
             TextureManager textureManager = Minecraft.getInstance().getTextureManager();
-            panoramaTextures = PANORAMA_SIDES.stream()
-                .map(textureManager::getTexture)
-                .toList();
+            panoramaTextures = PANORAMA_SIDES.stream().map(textureManager::getTexture).toList();
         }
 
-        // Resolve the pipelines BEFORE opening the pass too (first use triggers
-        // an async compile - never do that while a render pass is open).
-        com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline compiledCube = null;
-        com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline compiledCode = null;
-        com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline compiledPanorama = null;
-        if (sky instanceof DimensionSpecialEffects.CubeSky) {
-            compiledCube = RenderSystem.getCompiledPipeline(SkyPipelines.SKY_CUBE);
-        } else if (sky instanceof DimensionSpecialEffects.CodeSky) {
-            compiledCode = RenderSystem.getCompiledPipeline(SkyPipelines.SKY_CODE);
-        } else if (sky instanceof DimensionSpecialEffects.Panorama) {
-            compiledPanorama = RenderSystem.getCompiledPipeline(SkyPipelines.SKY_PANORAMA);
-        }
-
-        RenderSystem.setShaderFog(fogSlice);
-        GpuTextureView colorTextureView = this.renderTarget.getColorTextureView();
-        GpuTextureView depthTextureView = this.renderTarget.getDepthTextureView();
-        // Task 33: the fork's 1.21.5 sky pass CLEARED ITS TARGET BLACK before
-        // drawing the glyphs for sky_type "code" - the "Dev Mode" rain always
-        // sat on pure black, its dark runner-tail pixels invisible (black on
-        // black). That sky lives in the HUB: the overworld is the snapshot's
-        // default code-sky level (the SkyDefaults fallback and the Dimension
-        // Control pick both resolve CodeSky there; mine levels never carry a
-        // code sky - SkyDefaults resolves them to the overworld sky and the
-        // per-level SkyData is only ever written by the hub's control). 26.3
-        // has no per-sky-type clear, so this pass inherited whatever the
-        // vanilla clear pass had painted - the atmospheric fog mix
-        // (AtmosphericFogEnvironment: FOG_COLOR/SKY_COLOR blend + sunrise
-        // factor + weather darken + the client's thunder-flash layer). The
-        // hub's own chain resolves black (attribute-less overworld type;
-        // hub.json lost its visual/sky_color in batch AJ), but any transient
-        // upstream supplier that is not exactly black bleeds through behind
-        // the TRANSLUCENT rain walls and makes code.png's dark pixels read as
-        // black glyphs (user regression report, on the hub). Clearing this
-        // pass to opaque black is the direct 26.3 equivalent of the fork's
-        // black target, for every code-sky level, state-agnostic.
-        // Cube/panorama skies keep the inherited background: their own
-        // geometry covers it.
-        Optional<Vector4fc> clearColor = sky instanceof DimensionSpecialEffects.CodeSky
-            ? Optional.of(new Vector4f(0.0f, 0.0f, 0.0f, 1.0f))
-            : Optional.empty();
-        RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
-            .createRenderPass(() -> "Craftmine sky", colorTextureView, clearColor, depthTextureView, OptionalDouble.empty());
         RenderSystem.bindDefaultUniforms(renderPass);
-        try {
-            if (sky instanceof DimensionSpecialEffects.CubeSky cubeSky) {
-                craftmine$renderCubeSky(renderPass, cubeSky, skyTexture, compiledCube);
-            } else if (sky instanceof DimensionSpecialEffects.CodeSky) {
-                craftmine$renderCodeSky(renderPass, skyTexture, compiledCode);
-            } else if (sky instanceof DimensionSpecialEffects.Panorama) {
-                craftmine$renderPanorama(renderPass, panoramaTextures, compiledPanorama);
+        if (sky instanceof DimensionSpecialEffects.CubeSky cubeSky) {
+            var compiledCube = RenderSystem.getCompiledPipelineNullable(SkyPipelines.SKY_CUBE, renderPass.activeSubpass());
+            if (compiledCube == null) {
+                return;
             }
-        } finally {
-            renderPass.close();
+            craftmine$renderCubeSky(renderPass, cubeSky, skyTexture, compiledCube);
+        } else if (sky instanceof DimensionSpecialEffects.CodeSky) {
+            var compiledCode = RenderSystem.getCompiledPipelineNullable(SkyPipelines.SKY_CODE, renderPass.activeSubpass());
+            if (compiledCode == null) {
+                return;
+            }
+            craftmine$renderCodeSky(renderPass, skyTexture, compiledCode);
+        } else if (sky instanceof DimensionSpecialEffects.Panorama) {
+            var compiledPanorama = RenderSystem.getCompiledPipelineNullable(SkyPipelines.SKY_PANORAMA, renderPass.activeSubpass());
+            if (compiledPanorama == null) {
+                return;
+            }
+            craftmine$renderPanorama(renderPass, panoramaTextures, compiledPanorama);
         }
     }
 
@@ -358,7 +276,7 @@ public abstract class SkyRendererMixin {
     }
 
     @Unique
-    private void craftmine$renderCubeSky(RenderPass renderPass, DimensionSpecialEffects.CubeSky cubeSky, AbstractTexture texture, com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline compiled) {
+    private void craftmine$renderCubeSky(RenderPass renderPass, DimensionSpecialEffects.CubeSky cubeSky, TextureHandle texture, com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline compiled) {
         GpuBuffer vertexBuffer = craftmine$cubeBuffer(cubeSky.repeats(), cubeSky.size());
         RenderSystem.AutoStorageIndexBuffer indexBuffer = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
         GpuBuffer indices = indexBuffer.getBuffer(36);
@@ -367,7 +285,7 @@ public abstract class SkyRendererMixin {
         renderPass.setPipeline(compiled);
         RenderSystem.bindDefaultUniforms(renderPass);
         renderPass.setUniform("DynamicTransforms", transform);
-        renderPass.setUniform("Sampler0", texture.getTextureView(), texture.getSampler());
+        renderPass.setUniform("Sampler0", texture.textureView(), texture.sampler());
         renderPass.setVertexBuffer(0, vertexBuffer.slice());
         renderPass.setIndexBuffer(indices, indexBuffer.type());
         renderPass.drawIndexed(36, 1, 0, 0, 0);
@@ -375,7 +293,7 @@ public abstract class SkyRendererMixin {
     }
 
     @Unique
-    private void craftmine$renderCodeSky(RenderPass renderPass, AbstractTexture codeTexture, com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline compiled) {
+    private void craftmine$renderCodeSky(RenderPass renderPass, TextureHandle codeTexture, com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline compiled) {
         RenderSystem.AutoStorageIndexBuffer indexBuffer = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
         GpuBuffer indices = indexBuffer.getBuffer(24);
         GpuBufferSlice transform = craftmine$skyTransform(CODE_WALL_REACH);
@@ -383,7 +301,7 @@ public abstract class SkyRendererMixin {
         renderPass.setPipeline(compiled);
         RenderSystem.bindDefaultUniforms(renderPass);
         renderPass.setUniform("DynamicTransforms", transform);
-        renderPass.setUniform("Sampler0", codeTexture.getTextureView(), codeTexture.getSampler());
+        renderPass.setUniform("Sampler0", codeTexture.textureView(), codeTexture.sampler());
         renderPass.setVertexBuffer(0, this.craftmine$codeSkyBuffer.slice());
         renderPass.setIndexBuffer(indices, indexBuffer.type());
         renderPass.drawIndexed(24, 1, 0, 0, 0);
@@ -401,7 +319,7 @@ public abstract class SkyRendererMixin {
      * with the view like the original.
      */
     @Unique
-    private void craftmine$renderPanorama(RenderPass renderPass, List<AbstractTexture> panoramaTextures, com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline compiled) {
+    private void craftmine$renderPanorama(RenderPass renderPass, List<TextureHandle> panoramaTextures, com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline compiled) {
         RenderSystem.AutoStorageIndexBuffer indexBuffer = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
         GpuBuffer indices = indexBuffer.getBuffer(36);
         Matrix4fStack modelViewStack = RenderSystem.getModelViewStack();
@@ -415,8 +333,8 @@ public abstract class SkyRendererMixin {
         renderPass.setVertexBuffer(0, this.craftmine$panoramaBuffer.slice());
         renderPass.setIndexBuffer(indices, indexBuffer.type());
         for (int side = 0; side < 6; side++) {
-            AbstractTexture sideTexture = panoramaTextures.get(side);
-            renderPass.setUniform("Sampler0", sideTexture.getTextureView(), sideTexture.getSampler());
+            TextureHandle sideTexture = panoramaTextures.get(side);
+            renderPass.setUniform("Sampler0", sideTexture.textureView(), sideTexture.sampler());
             renderPass.drawIndexed(6, 1, side * 6, 0, 0);
         }
         renderPass.popDebugGroup();

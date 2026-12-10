@@ -5,7 +5,7 @@ import com.google.common.collect.Maps;
 import net.minecraft.advancements.DisplayInfo;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.core.ClientAsset;
@@ -113,7 +113,7 @@ public class PlayerUnlocksTab {
         Identifier background = this.display.background().map(ClientAsset::id).orElse(MissingTextureAtlasSprite.getLocation());
         int scrollLeft = Mth.floor(this.scrollX);
         int scrollTop = Mth.floor(this.scrollY);
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, background, 0, 0, width, height);
+        graphics.blitSprite(GuiPipeline.TEXTURED, background, 0, 0, width, height);
         this.root.drawConnectivity(graphics, scrollLeft, scrollTop, true);
         this.root.drawConnectivity(graphics, scrollLeft, scrollTop, false);
         this.root.draw(graphics, scrollLeft, scrollTop);
@@ -141,8 +141,8 @@ public class PlayerUnlocksTab {
         }
         graphics.pose().popMatrix();
         this.fade = hoveringWidget
-            ? Mth.clamp(this.fade + FADE_IN_PER_FRAME, FADE_MIN, FADE_MAX)
-            : Mth.clamp(this.fade - FADE_OUT_PER_FRAME, FADE_MIN, 1.0F);
+            ? Math.clamp(this.fade + FADE_IN_PER_FRAME, FADE_MIN, FADE_MAX)
+            : Math.clamp(this.fade - FADE_OUT_PER_FRAME, FADE_MIN, 1.0F);
     }
 
     public boolean isMouseOver(int x, int y, double mouseX, double mouseY) {
@@ -192,10 +192,10 @@ public class PlayerUnlocksTab {
 
     public void scroll(double deltaX, double deltaY, int viewWidth, int viewHeight) {
         if (this.maxX - this.minX > viewWidth) {
-            this.scrollX = Mth.clamp(this.scrollX + deltaX, (double) -(this.maxX - viewWidth), 0.0);
+            this.scrollX = Math.clamp(this.scrollX + deltaX, (double) -(this.maxX - viewWidth), 0.0);
         }
         if (this.maxY - this.minY > viewHeight) {
-            this.scrollY = Mth.clamp(this.scrollY + deltaY, (double) -(this.maxY - viewHeight), 0.0);
+            this.scrollY = Math.clamp(this.scrollY + deltaY, (double) -(this.maxY - viewHeight), 0.0);
         }
     }
 

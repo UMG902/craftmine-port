@@ -10,7 +10,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.ResourceSelectorArgument;
 import net.minecraft.core.Holder;
-import net.minecraft.server.permissions.Permissions;
+import net.minecraft.commands.CommandPermissionLevels;
 import dev.craftmine.mines.WorldEffect;
 
 /**
@@ -24,10 +24,11 @@ public class UnlockWorldEffectCommand {
 
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext buildContext) {
 		dispatcher.register(Commands.literal("unlock_world_effect")
-			.requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
-			.then(Commands.argument("effect", ResourceSelectorArgument.resourceSelector(buildContext, CraftmineRegistries.WORLD_EFFECT_KEY))
+			.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+			.then(Commands.argument("effect", ResourceSelectorArgument.resourceSelector(CraftmineRegistries.WORLD_EFFECT_KEY))
 				.executes(context -> unlock(context.getSource(),
-					ResourceSelectorArgument.getSelectedResources(context, "effect")))));
+					ResourceSelectorArgument.<WorldEffect>getSelectedResources(context, "effect")
+								.selectFromRegistry(context.getSource().getLevel().registryAccess())))));
 	}
 
 	private static int unlock(CommandSourceStack source, Collection<Holder.Reference<WorldEffect>> effects) {

@@ -17,9 +17,10 @@ import org.slf4j.Logger;
 /**
  * Task 59 (mine pipeline recovery): helpers around generated mine datapacks.
  *
- * 26.3 rejects a bare "pack_format" in [15..81] (JsonParseException, then the
- * fallback metadata path marks the pack PackCompatibility.TOO_OLD). The port
- * wrote fork-era format 71, so every generated pack was TOO_OLD. A TOO_OLD
+ * 26.4 uses the min_format/max_format range for current data packs; the legacy
+ * pack_format field is only valid through the pre-minor format range. Generated
+ * packs are repaired to the active version so an older save does not retain
+ * stale compatibility metadata. A TOO_OLD
  * pack still auto-enables at boot UNLESS the world's saved pack config lists
  * it as disabled - and task 58's live reload did exactly that (its reload
  * collection missed the pack because FolderRepositorySource ids are
@@ -39,9 +40,8 @@ public final class CraftminePackRepair {
     }
 
     /**
-     * Current data pack format major (26.3: 121). The port declares
-     * [current, current], which parses standalone (>= 82) with no
-     * supported_formats field.
+     * Current data pack format major (26.4: 129), read from the game version.
+     * Generated packs declare an exact min_format/max_format range.
      */
     public static int currentDataPackFormatMajor() {
         return SharedConstants.getCurrentVersion().packVersion(PackType.SERVER_DATA).major();
@@ -88,7 +88,10 @@ public final class CraftminePackRepair {
                     if (description != null) {
                         fresh.add("description", description);
                     }
-                    fresh.addProperty("pack_format", expected);
+                    // 26.4 no longer accepts current-format values through the legacy
+                    // pack_format field; use the range-based metadata fields instead.
+                    fresh.addProperty("min_format", expected);
+                    fresh.addProperty("max_format", expected);
                     root.add("pack", fresh);
                     Files.writeString(mcmeta, root.toString());
                     LOGGER.info("craftmine-pack-repair: rewrote {} to data pack format {} (was stale)", mcmeta, expected);

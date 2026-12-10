@@ -33,13 +33,12 @@ import java.util.List;
 import java.util.Optional;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -66,8 +65,10 @@ public abstract class HudWorldEffectsMixin {
 
     private static final Identifier craftmine$EFFECT_BACKGROUND_SPRITE = Identifier.withDefaultNamespace("hud/effect_background");
 
+    // 26.4: extractEffects lost its DeltaTracker parameter - the tracker now
+    // travels on GuiGraphicsExtractor (graphics.deltaTracker()).
     @Inject(method = "extractEffects", at = @At("RETURN"))
-    private void craftmine$extractActiveWorldEffects(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void craftmine$extractActiveWorldEffects(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         if (this.minecraft.level == null) {
             return;
         }
@@ -100,7 +101,7 @@ public abstract class HudWorldEffectsMixin {
             int row = Mth.floor(index / 10.0f);
             y = rowCount > 3 ? y + (int) (50.0f / rowCount * row) : y + 25 * row;
             x += 25 * (index % 10);
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, craftmine$EFFECT_BACKGROUND_SPRITE, x, y, 24, 24);
+            graphics.blitSprite(GuiPipeline.TEXTURED, craftmine$EFFECT_BACKGROUND_SPRITE, x, y, 24, 24);
             int itemX = x;
             int itemY = y;
             deferredItems.add(() -> graphics.item(WorldEffects.createEffectItem(worldEffect, false), itemX + 4, itemY + 4));

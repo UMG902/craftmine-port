@@ -1,86 +1,137 @@
 package dev.craftmine.registry;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import net.minecraft.resources.Identifier;
+
 /**
  * Central bootstrap for every craftmine registration.
  *
- * Two windows are involved:
- * - vanilla bootstrap (before BuiltInRegistries.freeze()): vanilla-extended
- *   registries (attributes, memory modules, data components, content, triggers).
+ * Registration windows (26.4 + fabric-api):
+ * - PRIMARY: BuiltInRegistriesStaticMixin fires at the TAIL of
+ *   BuiltInRegistries.bootStrap() - after vanilla's createContents populated
+ *   the registries and while fabric-api's redirected freeze is still deferred
+ *   (fabric re-invokes the wrapper after mod init to actually freeze). This is
+ *   the sanctioned 26.4 fabric-api mod-registration window.
+ * - SECONDARY (no fabric-api): BuiltInRegistriesMixin injects inside the
+ *   builder's bootStrap() body right before freeze().
+ * - FALLBACK: Craftmine.onInitialize re-checks sentinel entries and runs this
+ *   method if they are absent; entrypoints still run before fabric's
+ *   afterModInit freeze in every fabric environment.
+ *
+ * The completion guard makes all three triggers idempotent: exactly the first
+ * invocation that reaches a writable window performs the registrations.
+ *
+ * Two fill phases are involved:
+ * - this method (pre-freeze): vanilla-extended registries (attributes, memory
+ *   modules, data components, content, sounds, triggers, presets) and the
+ *   world-effect definitions needed by datapack JSON decode.
  * - after item components are bound (ReloadableServerResources
- *   .updateComponentsAndStaticRegistryTags): the craftmine-only registries
- *   (world effects, player unlocks, special mines, events), because their
- *   static initializers build ItemStacks — impossible before 26.3 binds item
- *   components post-datapack-load.
+ *   .updateComponentsAndStaticRegistryTags): the craftmine-only registries'
+ *   full entry fill (world effects stacks, player unlocks, special mines,
+ *   events), because their static initializers build ItemStacks - impossible
+ *   before 26.3 binds item components post-datapack-load.
  */
 public final class CraftmineBootstrap {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger("CraftmineBootstrap");
+
+    private static boolean bootstrapAllCompleted = false;
     private static boolean customRegistriesInitialized = false;
     private static boolean worldEffectsInitialized = false;
 
     private CraftmineBootstrap() {}
 
-    /** Runs during vanilla bootstrap, right before BuiltInRegistries.freeze(). */
+    /** Runs in the pre-freeze window (see class javadoc for the triggers). */
     public static void bootstrapAll() {
-        // craftmine registry OBJECTS must be known to the root
-        // registry-of-registries pre-freeze (network holderRegistry lookups
-        // resolve through RegistryLayer.STATIC_ACCESS = fromRegistryOfRegistries
-        // (BuiltInRegistries.REGISTRY) - see CraftmineRegistries.registerRootRegistries)
-        CraftmineRegistries.registerRootRegistries();
-        // vanilla registries that the fork extended (attributes, memory modules)
-        CraftmineAttributes.bootstrap();
-        CraftmineMemoryModules.bootstrap();
-        // the fork's ACTING activity (warden boss intro). MUST be pre-freeze:
-        // left to lazy <clinit>, the first touch is WardenAiMixin.getActivities
-        // (first warden brain) -> Activity.register into a frozen registry ->
-        // "Registry is already frozen" crash.
-        CraftmineActivities.boop();
-        // mod content: blocks, items, entities, menus, block entities, data components
-        CraftmineDataComponents.bootstrap();
-        CraftmineContent.bootstrap();
+        if (bootstrapAllCompleted) {
+            return;
+        }
+        long start = System.nanoTime();
+        // Per-section try/catch: a failure in one section must still log
+        // loudly and let the others register, instead of silently hanging or
+        // half-booting without any trace in the user's log.
+        section("CraftmineRegistries.registerRootRegistries", () -> {
+            // craftmine registry OBJECTS must be known to the root
+            // registry-of-registries pre-freeze (network holderRegistry lookups
+            // resolve through RegistryLayer.STATIC_ACCESS = fromRegistryOfRegistries
+            // (BuiltInRegistries.REGISTRY) - see CraftmineRegistries.registerRootRegistries)
+            CraftmineRegistries.registerRootRegistries();
+        });
+        section("CraftmineAttributes.bootstrap", CraftmineAttributes::bootstrap);
+        section("CraftmineMemoryModules.bootstrap", CraftmineMemoryModules::bootstrap);
+        section("CraftmineActivities.boop", CraftmineActivities::boop);
+        section("CraftmineDataComponents.bootstrap", CraftmineDataComponents::bootstrap);
+        section("CraftmineContent.bootstrap", CraftmineContent::bootstrap);
+        section("bootstrapWorldEffectsForDatapackDecode", CraftmineBootstrap::worldEffectsSection);
+        section("CraftmineParticleTypes.bootstrap", CraftmineParticleTypes::bootstrap);
+        section("CraftmineTriggers.bootstrap", CraftmineTriggers::bootstrap);
+        section("CraftmineEntityPredicates.bootstrap", CraftmineEntityPredicates::bootstrap);
+        section("CraftmineLootContextParamSets.bootstrap", CraftmineLootContextParamSets::bootstrap);
+        section("CraftmineSoundEvents.bootstrap", () ->
+            dev.craftmine.registry.CraftmineSoundEvents.bootstrap());
+        section("CraftmineMultiNoisePresets.bootstrap", () ->
+            dev.craftmine.level.biome.CraftmineMultiNoisePresets.bootstrap());
+
+        bootstrapAllCompleted = true;
+        logBootstrapSummary(start);
+    }
+
+    private static void worldEffectsSection() {
         // World effects are referenced by world_modifiers inside villager_trade
         // JSONs, which RegistryDataLoader decodes before the post-component hook.
         // Their static bootstrap only registers immutable definitions (item model
         // ids are resolved from registry keys); it does not construct effect stacks.
         // Register effects and sets now, but leave them unfrozen until the normal
         // custom-registry phase so tags and registry lifecycle remain intact.
-        bootstrapWorldEffectsForDatapackDecode();
-        // particle types (mine_travel) - MUST be pre-freeze; if left to lazy
-        // <clinit> the first touch is the client provider mixin during
-        // Minecraft.<init> -> "Registry is already frozen" client crash
-        CraftmineParticleTypes.bootstrap();
-        // custom triggers
-        CraftmineTriggers.bootstrap();
-        // entity sub-predicate codecs (special_mine / world_effects / unlocks)
-        // - advancement JSONs reference these ids during the datapack load,
-        //   so they must exist in the sub-predicate registry pre-datapack
-        CraftmineEntityPredicates.bootstrap();
-        // loot context parameter sets (hub_reward) - MUST be pre-freeze; if
-        // left to lazy <clinit> the first touch is ServerLevelMixin.dropRewards
-        // at the first mine exit that rolls room rewards ("keys to roll" > 0),
-        // which Registry.register's into the already-frozen CONTEXT_KEY_SET
-        // registry -> "Registry is already frozen" server crash (2026-10-30
-        // user log, crash-2026-10-30_21.00.05-server.txt). The shipped
-        // loot_table/gameplay/room_rewards.json is also typed
-        // "minecraft:hub_reward" and decodes at datapack load (post-freeze),
-        // so the set must exist before the first server reload, not just
-        // before the first reward drop. Same lazy-clinit bug class as
-        // CraftmineActivities/CraftmineParticleTypes above.
-        CraftmineLootContextParamSets.bootstrap();
-        // sound events: vanilla-removed pet sounds (idempotent) + the
-        // nothingtoseehere craftmine sounds (the and_action jukebox disc is
-        // referenced by the shipped jukebox_song datapack entry)
-        dev.craftmine.registry.CraftmineSoundEvents.bootstrap();
-        // the "endish" multi-noise preset (endish.json parameter list ships in
-        // the datapack and must resolve during registry load)
-        dev.craftmine.level.biome.CraftmineMultiNoisePresets.bootstrap();
+        if (!worldEffectsInitialized) {
+            worldEffectsInitialized = true;
+            CraftmineRegistries.bootstrapWorldEffects();
+        }
     }
 
-    private static void bootstrapWorldEffectsForDatapackDecode() {
-        if (worldEffectsInitialized) {
-            return;
+    private interface SectionTask {
+        void run() throws Exception;
+    }
+
+    private static void section(String name, SectionTask task) {
+        try {
+            task.run();
+        } catch (Throwable t) {
+            LOGGER.error("Craftmine bootstrap section '{}' FAILED - content from this " +
+                "section will be missing at world creation (see stack trace)", name, t);
         }
-        worldEffectsInitialized = true;
-        CraftmineRegistries.bootstrapWorldEffects();
+    }
+
+    /**
+     * Verifiable post-conditions of bootstrapAll, logged as one line so a
+     * broken registration window is visible in any user log without a debugger.
+     */
+    private static void logBootstrapSummary(long startNanos) {
+        try {
+            var sounds = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT;
+            var generators = net.minecraft.core.registries.BuiltInRegistries.CHUNK_GENERATOR;
+            var featureTypes = net.minecraft.core.registries.BuiltInRegistries.FEATURE_TYPE;
+            var structureTypes = net.minecraft.core.registries.BuiltInRegistries.STRUCTURE_TYPE;
+            var root = net.minecraft.core.registries.BuiltInRegistries.REGISTRY;
+            LOGGER.info("Craftmine: bootstrap verification - hub generator={} place_template={} mine_exit={} " +
+                    "and_action={} endish preset={} world_effect registry in root={} craftmine registries in root={} ({} ms)",
+                generators.keySet().contains(id("hub")),
+                featureTypes.keySet().contains(id("place_template")),
+                structureTypes.keySet().contains(id("mine_exit")),
+                sounds.keySet().contains(Identifier.fromNamespaceAndPath("nothingtoseehere", "and_action")),
+                dev.craftmine.level.biome.CraftmineMultiNoisePresets.isEndishRegistered(),
+                root.keySet().contains(CraftmineRegistries.WORLD_EFFECT_KEY.identifier()),
+                root.keySet().stream().filter(k -> CraftmineRegistries.isCraftmineRootRegistryId(k)).count(),
+                (System.nanoTime() - startNanos) / 1_000_000);
+        } catch (Throwable t) {
+            LOGGER.error("Craftmine: bootstrap verification logging failed", t);
+        }
+    }
+
+    private static Identifier id(String path) {
+        return Identifier.withDefaultNamespace(path);
     }
 
     /**
@@ -117,5 +168,10 @@ public final class CraftmineBootstrap {
     /** True after the world-effect entries have been registered during vanilla bootstrap. */
     public static boolean areWorldEffectsInitialized() {
         return worldEffectsInitialized;
+    }
+
+    /** True once bootstrapAll has completed in any window. */
+    public static boolean isBootstrapAllCompleted() {
+        return bootstrapAllCompleted;
     }
 }

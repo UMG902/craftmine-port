@@ -3,7 +3,7 @@ package dev.craftmine.block.entity;
 import dev.craftmine.registry.CraftmineContent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -87,11 +87,11 @@ public class MineTravellingBlockEntity extends BlockEntity {
 
     public float periodicallyBeam(float partialTicks) {
         float beamPhase = ((float)this.age + partialTicks) % SPAWN_TIME;
-        return Mth.clamp(beamPhase / SPAWN_TIME, 0.0f, 1.0f);
+        return Math.clamp(beamPhase / SPAWN_TIME, 0.0f, 1.0f);
     }
 
     public float getSpawnPercent(float partialTicks) {
-        return Mth.clamp(((float)this.age + partialTicks) / SPAWN_TIME, 0.0f, 1.0f);
+        return Math.clamp(((float)this.age + partialTicks) / SPAWN_TIME, 0.0f, 1.0f);
     }
 
     public ClientboundBlockEntityDataPacket getUpdatePacket() {
@@ -99,7 +99,7 @@ public class MineTravellingBlockEntity extends BlockEntity {
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider provider) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider provider) {
         return this.saveCustomOnly(provider);
     }
 

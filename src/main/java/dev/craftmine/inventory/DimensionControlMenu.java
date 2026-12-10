@@ -106,7 +106,7 @@ implements dev.craftmine.duck.CraftmineMenuDuck {
     public DimensionControlMenu(int n, Inventory inventory, ContainerLevelAccess containerLevelAccess) {
         super(CraftmineContent.DIMENSION_CONTROL_MENU, n);
         this.access = containerLevelAccess;
-        this.addSlot(new Slot(this.funkySlots, 0, 129, 34){
+        this.addSlot(new Slot(this.funkySlots, 0, 129, 34, Slot.Section.CONTAINER){
 
             @Override
             public boolean mayPlace(ItemStack itemStack) {
