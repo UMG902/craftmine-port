@@ -38,7 +38,7 @@ Requirements: **JDK 25**. Then:
 ./gradlew build
 ```
 
-The jar lands in `build/libs/`. In-game you need Fabric Loader 0.19.5+ for 26.3 and Fabric API 0.163.0+26.3. Any launcher that can run Fabric 26.3 works (tested with SKLauncher).
+The jar lands in `build/libs/`. In-game you need Fabric Loader 0.19.5+ for 26.3 and Fabric API 0.163.0+26.3. Any launcher that can run Fabric 26.3 works (tested).
 
 ## License
 
